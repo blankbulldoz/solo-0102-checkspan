@@ -32,3 +32,16 @@ docker compose run --rm -T load
 入口和镜写工作进程使用 Python，值班台使用 HTML、CSS 和浏览器原生 JavaScript。`east`、`west` 各使用自己的 PostgreSQL 持久卷，`exchange` 在独立卷积存消息，入口用 SQLite 记录纪元和热重载配置。单实例入口和单实例镜写进程是当前部署契约。控制入口绑定本机演练端口。
 
 自动化测试套件延后。除 `drill.run` 外，可通过 `docker compose run --rm -T load python -m drill.probe --help` 查找针对确认、冲突、镜写、核验和重载的短流程。
+
+## 当班欠账诊断
+
+`drill.scene` 从 8 条未镜写确认出发，在另一个分区持续提交，用最多 8 次只读状态采样把“消息可达但推进很慢”和“消息不可达”分开，并在恢复后核对位置与身份：
+
+```bash
+python -m drill.scene run slow --run diag-slow --out evidence/diag-slow.json
+python -m drill.scene run unreachable --run diag-down --out evidence/diag-down.json
+python -m drill.scene summarize evidence/diag-slow.json
+```
+
+`unreachable` 需要 `SPAN_RELAY_CTL` 指向一个可执行 `up`/`down` 的报文传送开关；本机运行时使用 `drill.relayctl`。`SPAN_MIRROR_LOG` 指向镜写进程日志可附上投递阻塞记录。采样只计 `GET /span/watch` 与 `GET /span/inventory/<side>`；控制命令和 TCP 可达性探针不计入 8 次预算。`summarize` 只从原始样本复算判据。
+

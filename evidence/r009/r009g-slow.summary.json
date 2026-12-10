@@ -1,0 +1,286 @@
+{
+  "run": "r009g-slow",
+  "mode": "slow",
+  "samples_used": 8,
+  "budget": 8,
+  "window_s": 4.711,
+  "points": [
+    {
+      "label": "S1-routing-baseline",
+      "offset_s": -0.423,
+      "authority_pending": 0,
+      "authority_receipts": 0,
+      "candidate_receipts": 0,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "0-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S2-first-sample-eight-pending",
+      "offset_s": 0.0,
+      "authority_pending": 8,
+      "authority_receipts": 8,
+      "candidate_receipts": 0,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "0-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S3-plus-1.5s",
+      "offset_s": 1.509,
+      "authority_pending": 7,
+      "authority_receipts": 10,
+      "candidate_receipts": 3,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "1796925949935-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S4-plus-3.2s",
+      "offset_s": 3.207,
+      "authority_pending": 6,
+      "authority_receipts": 12,
+      "candidate_receipts": 7,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 1,
+        "lag": 0,
+        "last-delivered-id": "1796925952011-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S5-within-5s",
+      "offset_s": 4.711,
+      "authority_pending": 4,
+      "authority_receipts": 13,
+      "candidate_receipts": 9,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "1796925953049-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S6-after-recovery-load-stopped",
+      "offset_s": 18.016,
+      "authority_pending": 0,
+      "authority_receipts": 26,
+      "candidate_receipts": 26,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "1796925966097-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S7-inventory-east",
+      "offset_s": 18.075,
+      "inventory": "east",
+      "summary": {
+        "receipts": 26,
+        "queued": 0,
+        "positions": 2
+      },
+      "complete": true
+    },
+    {
+      "label": "S8-inventory-west",
+      "offset_s": 18.118,
+      "inventory": "west",
+      "summary": {
+        "receipts": 26,
+        "queued": 0,
+        "positions": 2
+      },
+      "complete": true
+    }
+  ],
+  "verdict": "transport reachable, progress slow: 继续观察",
+  "transport_up_all_window": true,
+  "candidate_receipts_grew": true,
+  "pending_delta_in_window": -4,
+  "candidate_growth_in_window": 9,
+  "authority_receipt_growth_in_window": 5,
+  "relay_tcp_in_window": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "exchange_in_window": [
+    {
+      "pending": 0,
+      "lag": 0,
+      "last-delivered-id": "0-0"
+    },
+    {
+      "pending": 0,
+      "lag": 0,
+      "last-delivered-id": "1796925949935-0"
+    },
+    {
+      "pending": 1,
+      "lag": 0,
+      "last-delivered-id": "1796925952011-0"
+    },
+    {
+      "pending": 0,
+      "lag": 0,
+      "last-delivered-id": "1796925953049-0"
+    }
+  ],
+  "promote": {
+    "first_attempt_us": 1796925966833532,
+    "success_us": 1796925966890281,
+    "attempts": 1,
+    "refused_during_backlog": {
+      "status": 409,
+      "result": {
+        "error": "mirror_behind"
+      },
+      "clock": {
+        "start_us": 1796925953528125,
+        "end_us": 1796925953570913,
+        "ms": 42.788
+      },
+      "queued": 4,
+      "at_us": 1796925953528125
+    },
+    "rejections": [],
+    "queued_at_last_sample": 0,
+    "load_stopped_us": 1796925966830988,
+    "recovery_to_switch_s": 13.265,
+    "samples_used": 6,
+    "result": {
+      "active": "west",
+      "epoch": 28,
+      "revision": 64,
+      "enabled": 1,
+      "quota": 24,
+      "gap_ms": 10,
+      "requested_us": 1796925966833676,
+      "effective_us": 1796925966834499
+    }
+  },
+  "recovery": {
+    "action": "reload mirror to quota=24 gap_ms=10",
+    "at_us": 1796925953625009
+  },
+  "load_summary": {
+    "requests": 18,
+    "accepted": 18,
+    "statuses": [
+      200
+    ],
+    "unique_ids": 18,
+    "duplicates": 0,
+    "served_by": [
+      "east"
+    ],
+    "latency": {
+      "n": 18,
+      "p95_ms": 11.443,
+      "max_ms": 11.798
+    },
+    "revision_span": [
+      1,
+      18
+    ],
+    "first_start_us": 1796925948913483,
+    "last_end_us": 1796925966072964
+  },
+  "seed_summary": {
+    "requests": 8,
+    "accepted": 8,
+    "latency": {
+      "n": 8,
+      "p95_ms": 46.67,
+      "max_ms": 48.287
+    }
+  },
+  "load_revisions_contiguous": true,
+  "identity_check": {
+    "expected": 26,
+    "per_side": {
+      "east": {
+        "rows": 26,
+        "missing": [],
+        "extra": [],
+        "mismatched": [],
+        "epochs": [
+          27
+        ],
+        "origins": [
+          "east"
+        ],
+        "request_id_collapsed": false
+      },
+      "west": {
+        "rows": 26,
+        "missing": [],
+        "extra": [],
+        "mismatched": [],
+        "epochs": [
+          27
+        ],
+        "origins": [
+          "east"
+        ],
+        "request_id_collapsed": false
+      }
+    }
+  },
+  "position_check": {
+    "east": {
+      "all_match": true,
+      "rows": {
+        "r009g-slow/0": {
+          "offset_value": 56,
+          "revision": 8
+        },
+        "r009g-slow/1": {
+          "offset_value": 90,
+          "revision": 18
+        }
+      }
+    },
+    "west": {
+      "all_match": true,
+      "rows": {
+        "r009g-slow/0": {
+          "offset_value": 56,
+          "revision": 8
+        },
+        "r009g-slow/1": {
+          "offset_value": 90,
+          "revision": 18
+        }
+      }
+    }
+  },
+  "inventory_complete": {
+    "east": true,
+    "west": true
+  },
+  "fingerprints_equal": true,
+  "positions_equal": true,
+  "mirror_wait_events": 0,
+  "mirror_wait_reasons": []
+}

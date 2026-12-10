@@ -1,0 +1,276 @@
+{
+  "run": "r009g-down",
+  "mode": "unreachable",
+  "samples_used": 8,
+  "budget": 8,
+  "window_s": 4.707,
+  "points": [
+    {
+      "label": "S1-routing-baseline",
+      "offset_s": -0.428,
+      "authority_pending": 0,
+      "authority_receipts": 0,
+      "candidate_receipts": 0,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "0-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S2-first-sample-eight-pending",
+      "offset_s": 0.0,
+      "authority_pending": 8,
+      "authority_receipts": 8,
+      "candidate_receipts": 0,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "0-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S3-plus-1.5s",
+      "offset_s": 1.505,
+      "authority_pending": 10,
+      "authority_receipts": 10,
+      "candidate_receipts": 0,
+      "candidate_pending": 0,
+      "exchange": {
+        "unavailable": true
+      },
+      "transport_tcp": false
+    },
+    {
+      "label": "S4-plus-3.2s",
+      "offset_s": 3.201,
+      "authority_pending": 12,
+      "authority_receipts": 12,
+      "candidate_receipts": 0,
+      "candidate_pending": 0,
+      "exchange": {
+        "unavailable": true
+      },
+      "transport_tcp": false
+    },
+    {
+      "label": "S5-within-5s",
+      "offset_s": 4.707,
+      "authority_pending": 13,
+      "authority_receipts": 13,
+      "candidate_receipts": 0,
+      "candidate_pending": 0,
+      "exchange": {
+        "unavailable": true
+      },
+      "transport_tcp": false
+    },
+    {
+      "label": "S6-after-recovery-load-stopped",
+      "offset_s": 18.001,
+      "authority_pending": 0,
+      "authority_receipts": 26,
+      "candidate_receipts": 26,
+      "candidate_pending": 0,
+      "exchange": {
+        "pending": 0,
+        "lag": 0,
+        "last-delivered-id": "1796925985537-0"
+      },
+      "transport_tcp": true
+    },
+    {
+      "label": "S7-inventory-east",
+      "offset_s": 18.053,
+      "inventory": "east",
+      "summary": {
+        "receipts": 26,
+        "queued": 0,
+        "positions": 2
+      },
+      "complete": true
+    },
+    {
+      "label": "S8-inventory-west",
+      "offset_s": 18.097,
+      "inventory": "west",
+      "summary": {
+        "receipts": 26,
+        "queued": 0,
+        "positions": 2
+      },
+      "complete": true
+    }
+  ],
+  "verdict": "transport unreachable: 恢复消息传送",
+  "transport_up_all_window": false,
+  "candidate_receipts_grew": false,
+  "pending_delta_in_window": 5,
+  "candidate_growth_in_window": 0,
+  "authority_receipt_growth_in_window": 5,
+  "relay_tcp_in_window": [
+    true,
+    false,
+    false,
+    false
+  ],
+  "exchange_in_window": [
+    {
+      "pending": 0,
+      "lag": 0,
+      "last-delivered-id": "0-0"
+    },
+    {
+      "unavailable": true
+    },
+    {
+      "unavailable": true
+    },
+    {
+      "unavailable": true
+    }
+  ],
+  "promote": {
+    "first_attempt_us": 1796925986281394,
+    "success_us": 1796925986329193,
+    "attempts": 1,
+    "refused_during_backlog": {
+      "status": 409,
+      "result": {
+        "error": "mirror_behind"
+      },
+      "clock": {
+        "start_us": 1796925972985301,
+        "end_us": 1796925973112909,
+        "ms": 127.611
+      },
+      "queued": 13,
+      "at_us": 1796925972985301
+    },
+    "rejections": [],
+    "queued_at_last_sample": 0,
+    "load_stopped_us": 1796925986277668,
+    "recovery_to_switch_s": 13.146,
+    "samples_used": 6,
+    "result": {
+      "active": "west",
+      "epoch": 30,
+      "revision": 67,
+      "enabled": 1,
+      "quota": 24,
+      "gap_ms": 10,
+      "requested_us": 1796925986281741,
+      "effective_us": 1796925986282413
+    }
+  },
+  "recovery": {
+    "action": "restart redis TCP relay",
+    "at_us": 1796925973183038
+  },
+  "load_summary": {
+    "requests": 18,
+    "accepted": 18,
+    "statuses": [
+      200
+    ],
+    "unique_ids": 18,
+    "duplicates": 0,
+    "served_by": [
+      "east"
+    ],
+    "latency": {
+      "n": 18,
+      "p95_ms": 8.517,
+      "max_ms": 11.413
+    },
+    "revision_span": [
+      1,
+      18
+    ],
+    "first_start_us": 1796925968403244,
+    "last_end_us": 1796925985510304
+  },
+  "seed_summary": {
+    "requests": 8,
+    "accepted": 8,
+    "latency": {
+      "n": 8,
+      "p95_ms": 47.349,
+      "max_ms": 49.961
+    }
+  },
+  "load_revisions_contiguous": true,
+  "identity_check": {
+    "expected": 26,
+    "per_side": {
+      "east": {
+        "rows": 26,
+        "missing": [],
+        "extra": [],
+        "mismatched": [],
+        "epochs": [
+          29
+        ],
+        "origins": [
+          "east"
+        ],
+        "request_id_collapsed": false
+      },
+      "west": {
+        "rows": 26,
+        "missing": [],
+        "extra": [],
+        "mismatched": [],
+        "epochs": [
+          29
+        ],
+        "origins": [
+          "east"
+        ],
+        "request_id_collapsed": false
+      }
+    }
+  },
+  "position_check": {
+    "east": {
+      "all_match": true,
+      "rows": {
+        "r009g-down/0": {
+          "offset_value": 56,
+          "revision": 8
+        },
+        "r009g-down/1": {
+          "offset_value": 90,
+          "revision": 18
+        }
+      }
+    },
+    "west": {
+      "all_match": true,
+      "rows": {
+        "r009g-down/0": {
+          "offset_value": 56,
+          "revision": 8
+        },
+        "r009g-down/1": {
+          "offset_value": 90,
+          "revision": 18
+        }
+      }
+    }
+  },
+  "inventory_complete": {
+    "east": true,
+    "west": true
+  },
+  "fingerprints_equal": true,
+  "positions_equal": true,
+  "mirror_wait_events": 16,
+  "mirror_wait_reasons": [
+    "ConnectionError"
+  ]
+}
