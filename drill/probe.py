@@ -6,7 +6,7 @@ from uuid import uuid4
 from checkspan.exchange import Exchange
 
 from .client import Client
-from .control import reload_policy, wait_mirror, wait_until
+from .control import reload_policy, rollback_read, wait_mirror, wait_until
 from .observations import require
 from .workload import intent, push
 
@@ -45,6 +45,37 @@ def run(case):
             require([row['received']['error'] for row in outcomes] ==
                     ['request_identity_conflict', 'revision_conflict', 'offset_not_forward'], 'wrong conflict semantics')
             return outcomes
+        if case == 'rewind':
+            second = push(client, intent(subscription, 0, subscription + ':two', 1, 12))
+            require(second['status'] == 200, 'second commit failed')
+            reload_policy(client, True)
+            probe = rollback_read(client, subscription, 0, subscription + ':rewind', 5)
+            saved = probe['received']['rollback']
+            require(probe['status'] == 200 and saved['from_offset'] == 12 and saved['from_revision'] == 2,
+                    'rollback did not record the observed position')
+            require(saved['to_offset'] == 5 and saved['to_revision'] == 3, 'rollback did not land its target revision')
+            require(probe['readback']['position'] == {'offset_value': 5, 'revision': 3}, 'rollback not readable')
+            require(probe['visible'] and probe['visible_ms'] <= 500, 'rollback not visible within 500ms')
+            replay = client.call('/span/rewind', probe['sent'])[:2]
+            require(replay[0] == 200 and replay[1]['duplicate'] and replay[1]['rollback'] == saved,
+                    'rollback replay changed the record')
+            stale = client.call('/span/rewind', probe['sent'] | {'request_id': subscription + ':rewind-late'})[:2]
+            require(stale[0] == 409 and stale[1]['error'] == 'position_changed', 'stale rollback was accepted')
+            third = push(client, intent(subscription, 0, subscription + ':three', 3, 9))
+            require(third['status'] == 200 and third['received']['receipt']['offset_value'] == 9,
+                    'new consumer could not resume from the rollback target')
+            require(third['received']['receipt']['epoch'] == probe['received']['served_epoch'],
+                    'the resumed consumer landed in an unexpected epoch')
+            old = push(client, intent(subscription, 0, subscription + ':before', 1, 15))
+            require(old['status'] == 409 and old['received']['error'] == 'revision_conflict',
+                    'a pre-rollback chain advanced past the reversal')
+            wait_mirror(client)
+            east, west = [client.ok('/span/inventory/' + side) for side in ('east', 'west')]
+            require(east['rollback_fingerprint'] == west['rollback_fingerprint'], 'rollback records differ')
+            require(east['positions'] == west['positions'], 'positions differ after mirror')
+            return {'case': case, 'rollback': saved, 'position': probe['readback']['position'],
+                    'receipt': third['received']['receipt'], 'fingerprints':
+                    [east['rollback_fingerprint'], west['rollback_fingerprint']]}
         if case == 'position' or case == 'history':
             second = push(client, intent(subscription, 0, subscription + ':two', 1, 12))
             require(second['status'] == 200, 'second commit failed')

@@ -15,6 +15,7 @@ def invariants(records, stores):
     require(all(s['complete'] for s in stores), 'inventory truncated')
     require(stores[0]['fingerprint'] == stores[1]['fingerprint'], 'receipt fingerprints differ')
     require(stores[0]['positions'] == stores[1]['positions'], 'positions differ')
+    require(stores[0]['rollback_fingerprint'] == stores[1]['rollback_fingerprint'], 'rollback records differ')
     for store in stores:
         seen = {r['request_id']: r for r in store['receipts']}
         require(all(seen.get(r['request_id']) == r for r in real), 'confirmed receipt missing or has changed')
@@ -23,7 +24,9 @@ def invariants(records, stores):
             'p95_ms': durations[ceil(len(durations) * .95) - 1],
             'p99_ms': durations[ceil(len(durations) * .99) - 1], 'max_ms': durations[-1],
             'per_side': {side: sum(r['origin'] == side for r in real) for side in ('east', 'west')},
-            'fingerprint': stores[0]['fingerprint']}
+            'fingerprint': stores[0]['fingerprint'],
+            'rollback_fingerprint': stores[0]['rollback_fingerprint'],
+            'rollbacks': len(stores[0]['rollbacks'])}
 
 
 def window(records, action):
@@ -37,3 +40,15 @@ def window(records, action):
             'near_before': sum(r['end_us'] < before for r in around),
             'near_after': sum(r['start_us'] > after for r in around),
             'epochs': sorted({r['received']['served_epoch'] for r in around if r['status'] == 200})}
+
+
+def rollback_windows(probes):
+    return {probe['sent']['request_id']: {'requested_us': probe['start_us'], 'effective_us': probe['visible']['end_us'],
+                                          'round_trip_ms': probe['ms'], 'visible_ms': probe['visible_ms'],
+                                          'from': {'offset': probe['received']['rollback']['from_offset'],
+                                                   'revision': probe['received']['rollback']['from_revision']},
+                                          'to': {'offset': probe['received']['rollback']['to_offset'],
+                                                 'revision': probe['received']['rollback']['to_revision'],
+                                                 'offset_value': probe['readback']['position']['offset_value'],
+                                                 'revision_seen': probe['readback']['position']['revision']}}
+            for probe in probes}

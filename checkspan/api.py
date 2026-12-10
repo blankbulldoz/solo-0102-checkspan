@@ -34,6 +34,8 @@ class API:
             return inspect.inventory(self.route.stores, path[2], limit)
         if len(path) == 3 and path[:2] == ['span', 'receipt']:
             return self.service.identify(inputs.identity(path[2]))
+        if len(path) == 3 and path[:2] == ['span', 'rollback']:
+            return self.service.rollback_identify(inputs.identity(path[2]))
         if len(path) == 4 and path[:2] == ['span', 'position']:
             return self.service.partition(inputs.name(path[2]), inputs.route_shard(path[3]),
                                           query_integer(query, 'after', 0, 0, 2**53 - 1),
@@ -47,4 +49,6 @@ class API:
             return self.route.reload(body)
         if path == '/span/promote':
             return self.route.promote(body)
+        if path == '/span/rewind':
+            return self.service.rewind(body)
         raise Rejection('not_found', 404)

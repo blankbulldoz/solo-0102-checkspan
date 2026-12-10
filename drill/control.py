@@ -24,8 +24,36 @@ def wait_mirror(client):
     def ready():
         watch = client.ok('/span/watch')
         side = watch['routing']['active']
-        return watch if watch['stores'][side].get('queued') == 0 else None
+        stored = watch['stores'][side]
+        return watch if stored.get('queued') == 0 and stored.get('rollbacks_due') == 0 else None
     return wait_until(ready, 20)
+
+
+def rewind(client, subscription, shard, request_id, ceiling):
+    """Submit one operator rollback against the position the desk just showed."""
+    shown = client.ok(f'/span/position/{subscription}/{shard}')
+    position = shown['position']
+    body = {'request_id': request_id, 'subscription': subscription, 'shard': shard, 'offset': ceiling,
+            'seen_revision': position['revision'], 'seen_offset': position['offset_value'],
+            'epoch': shown['served_epoch']}
+    code, data, clock = client.call('/span/rewind', body)
+    return clock | {'status': code, 'sent': body, 'shown': shown, 'received': data}
+
+
+def rollback_read(client, subscription, shard, request_id, ceiling):
+    """Submit one rollback and read its target back through the public entry, timed."""
+    call = rewind(client, subscription, shard, request_id, ceiling)
+    deadline = call['start_us'] + 500000
+    while True:
+        code, body, clock = client.call(f'/span/position/{subscription}/{shard}')
+        ready = (code == 200 and call['status'] == 200
+                 and body['position']['offset_value'] == ceiling
+                 and body['position']['revision'] == call['received']['rollback']['to_revision'])
+        if ready or clock['end_us'] > deadline:
+            break
+        sleep(0.002)
+    return call | {'visible': clock, 'readback': body, 'visible': ready,
+                   'visible_ms': round((clock['end_us'] - call['start_us']) / 1000, 3)}
 
 
 def cut(client):

@@ -32,6 +32,11 @@ export function renderStore(section, tag, state, active) {
   if (state.unavailable) section.append(element('small', '暂时无法采样'));
 }
 
+export function renderRewinds(section, records) {
+  rows(section, records.map(r => [r.request_id, r.from_revision, r.from_offset, r.to_revision, r.to_offset]),
+    '此分区尚无回拨。');
+}
+
 export function renderEvents(section, events) {
   rows(section, events.map(event => [new Date(event.effective_us / 1000).toLocaleTimeString('zh-CN'),
     event.kind === 'promote' ? '移交读写权' : '热重载', sideName(event.details.active), event.details.epoch, event.details.revision]),

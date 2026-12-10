@@ -14,13 +14,20 @@ from .stores import Stores
 
 
 def land(stores, exchange, messages):
+    # The outbox publishes rows in the order the authority recorded them and the stream
+    # preserves that order, so a rollback and a later confirmation of the same partition
+    # reach the candidate in recording order.  Each contiguous run from one origin shares a
+    # candidate transaction.
     for origin, group in groupby(messages, key=lambda item: item[1]['origin']):
         batch = list(group)
         with stores.connection(peer(origin)) as candidate:
             for _, row in batch:
-                replica.apply(candidate, row)
+                if row.get('kind') == 'rollback':
+                    replica.rewind(candidate, row)
+                else:
+                    replica.apply(candidate, row)
         with stores.connection(origin) as source:
-            outbox.settle(source, [row['request_id'] for _, row in batch])
+            outbox.settle(source, batch)
         exchange.complete([msg_id for msg_id, _ in batch])
 
 

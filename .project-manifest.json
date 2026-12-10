@@ -22,17 +22,20 @@
         "inventory",
         "denied",
         "cutover",
-        "reload"
+        "reload",
+        "rewind"
       ]
     },
     {
       "id": "confirmation",
       "name": "确认",
-      "responsibility": "识别身份重复与条件推进",
+      "responsibility": "识别身份重复与条件推进；定点回拨",
       "paths": [
         "checkspan/confirmation.py",
         "checkspan/commit.py",
-        "checkspan/service.py"
+        "checkspan/service.py",
+        "checkspan/rewinds.py",
+        "checkspan/reversal.py"
       ],
       "consumers": [
         "confirm",
@@ -40,18 +43,20 @@
         "conflict",
         "position",
         "history",
-        "cutover"
+        "cutover",
+        "rewind"
       ]
     },
     {
       "id": "storage",
       "name": "持久化",
-      "responsibility": "独立库会话、位置行与确认事务",
+      "responsibility": "独立库会话、位置行与确认事务；回拨记录",
       "paths": [
         "checkspan/stores.py",
         "checkspan/positions.py",
         "checkspan/receipts.py",
-        "checkspan/config.py"
+        "checkspan/config.py",
+        "checkspan/rollbacks.py"
       ],
       "consumers": [
         "confirm",
@@ -63,13 +68,14 @@
         "mirror_apply",
         "inventory",
         "denied",
-        "cutover"
+        "cutover",
+        "rewind"
       ]
     },
     {
       "id": "mirror_apply",
       "name": "镜写",
-      "responsibility": "出列、消息流及候选库应用",
+      "responsibility": "出列、消息流及候选库应用；回拨镜写",
       "paths": [
         "checkspan/outbox.py",
         "checkspan/replica.py",
@@ -81,7 +87,8 @@
         "mirror_apply",
         "denied",
         "cutover",
-        "reload"
+        "reload",
+        "rewind"
       ]
     },
     {
@@ -101,7 +108,8 @@
         "catchup",
         "denied",
         "cutover",
-        "reload"
+        "reload",
+        "rewind"
       ]
     },
     {
@@ -133,7 +141,7 @@
     {
       "id": "client",
       "name": "在线演练",
-      "responsibility": "记录请求原文、时序、回执和现场条件",
+      "responsibility": "记录请求原文、时序、回执和现场条件与回拨演练",
       "paths": [
         "drill/run.py",
         "drill/rehearsal.py",
@@ -143,13 +151,14 @@
       "consumers": [
         "mirror_apply",
         "inventory",
-        "cutover"
+        "cutover",
+        "rewind"
       ]
     },
     {
       "id": "desk",
       "name": "值班台",
-      "responsibility": "展示双边状态并触发控制命令",
+      "responsibility": "展示双边状态并触发控制命令与定点回拨",
       "paths": [
         "web/desk.html",
         "web/desk.js",
@@ -158,7 +167,8 @@
       "consumers": [
         "inventory",
         "reload",
-        "cutover"
+        "cutover",
+        "rewind"
       ]
     }
   ],
@@ -364,6 +374,25 @@
       "success": "原地调整批量和间隔并递增配置版本",
       "failure": "旧配置请求覆盖新值",
       "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe reload"
+    },
+    {
+      "id": "rewind",
+      "name": "定点回拨恢复位置",
+      "module_ids": [
+        "protocol",
+        "confirmation",
+        "storage",
+        "routing",
+        "desk"
+      ],
+      "entry": "POST /span/rewind",
+      "steps": [
+        "接收 POST /span/rewind",
+        "所见修订与位置相符时把恢复位置降到值班员选定目标并留下原位置记录"
+      ],
+      "success": "回拨原位置、选定位置与提交结果都可查，500 ms 内可从入口读到新位置",
+      "failure": "分区状态与值班员所见不符时拒绝且位置不变",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe rewind"
     }
   ],
   "complexity": {
@@ -380,7 +409,8 @@
       "time_semantics",
       "capacity",
       "policy_rules",
-      "lineage"
+      "lineage",
+      "代际授权回拨"
     ]
   }
 }

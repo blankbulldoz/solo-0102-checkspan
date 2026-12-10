@@ -4,7 +4,7 @@ from psycopg import Error
 from psycopg_pool import PoolTimeout
 from redis import RedisError
 
-from . import positions, receipts
+from . import positions, receipts, rollbacks
 from .config import SIDES
 from .fingerprint import digest
 
@@ -14,6 +14,8 @@ def summarize(conn):
     counts = conn.execute('SELECT count(*) AS receipts, count(*) FILTER (WHERE mirror_due) AS queued '
                           'FROM confirmations').fetchone()
     counts['positions'] = conn.execute('SELECT count(*) AS total FROM positions').fetchone()['total']
+    counts['rollbacks'] = conn.execute('SELECT count(*) AS total FROM rollbacks').fetchone()['total']
+    counts['rollbacks_due'] = rollbacks.count_due(conn)
     return counts
 
 
@@ -38,6 +40,10 @@ def inventory(stores, side, limit=10000):
         rows = conn.execute(f'SELECT {receipts.FIELDS} FROM confirmations ORDER BY request_id LIMIT %s',
                             (limit,)).fetchall()
         location = positions.list_positions(conn, limit)
+        reversals = rollbacks.list_rollbacks(conn, limit)
     return {'side': side, 'summary': overview, 'positions': location, 'receipts': rows,
-            'complete': len(rows) == overview['receipts'] and len(location) == overview['positions'],
-            'fingerprint': digest(rows), 'sampled_us': time_ns() // 1000}
+            'rollbacks': reversals,
+            'complete': (len(rows) == overview['receipts'] and len(location) == overview['positions']
+                         and len(reversals) == overview['rollbacks']),
+            'fingerprint': digest(rows), 'rollback_fingerprint': digest(reversals),
+            'sampled_us': time_ns() // 1000}

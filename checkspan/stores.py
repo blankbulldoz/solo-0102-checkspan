@@ -22,5 +22,5 @@ class Stores:
     def bootstrap(self):
         for side in SIDES:
             with self.connection(side) as conn:
-                for script in ('position.sql', 'receipt.sql'):
+                for script in ('position.sql', 'receipt.sql', 'rollback.sql'):
                     conn.execute((SQL_ROOT / script).read_text())
