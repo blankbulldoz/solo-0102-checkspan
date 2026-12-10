@@ -60,6 +60,13 @@ class Handler(BaseHTTPRequestHandler):
             self.json(503, {'error': 'store_unavailable'})
         except (ConnectionError, TimeoutError):
             self.close_connection = True
+        except Exception:
+            # A single sampling or control hiccup must not drop the shared connection.
+            logging.exception('unhandled request error')
+            try:
+                self.json(500, {'error': 'internal_error'})
+            except OSError:
+                self.close_connection = True
 
     def do_GET(self):
         self.serve()

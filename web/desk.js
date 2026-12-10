@@ -11,8 +11,21 @@ function updateSettings() {
   if (editing || configRevision === state.revision) return;
   configRevision = state.revision;
   settings.elements.enabled.checked = Boolean(state.enabled);
+  settings.elements.assist.checked = Boolean(state.assist);
   settings.elements.quota.value = state.quota;
   settings.elements.gap_ms.value = state.gap_ms;
+}
+
+const modes = {steady: '正常节奏', catchup: '自动加速清欠', paused: '镜写暂停', unknown: '节奏待采样'};
+
+function renderRhythm(pace) {
+  locate('pace').textContent = modes[pace.mode] || pace.mode;
+  const saved = `保存 ${pace.saved_quota} 条 / ${pace.saved_gap_ms} 毫秒`;
+  const running = `当前 ${pace.effective_quota} 条 / ${pace.effective_gap_ms} 毫秒`;
+  const backlog = Number.isFinite(pace.backlog) ? ` · 待办 ${pace.backlog}` : '';
+  const auto = pace.assist ? '自动加速开启' : '自动加速关闭';
+  locate('rhythm').textContent = `${modes[pace.mode] || pace.mode} · ${saved} · ${running}${backlog} · ${auto}`
+    + (pace.source === 'worker' ? '' : '（按保存值推算）');
 }
 
 async function refresh() {
@@ -31,6 +44,7 @@ async function refresh() {
     locate('move').disabled = updating;
     settings.querySelector('button').disabled = updating;
     updateSettings();
+    renderRhythm(data.pace);
     renderEvents(locate('events'), data.events);
   } catch (error) {
     locate('connection').textContent = '状态暂不可用';
@@ -63,6 +77,7 @@ settings.oninput = () => { editing = true; };
 settings.onsubmit = event => {
   event.preventDefault();
   control('/span/reload', {revision: configRevision, enabled: settings.elements.enabled.checked,
+    assist: settings.elements.assist.checked,
     quota: Number(settings.elements.quota.value), gap_ms: Number(settings.elements.gap_ms.value)}, '已在线更新镜写参数。');
 };
 lookup.onsubmit = async event => {

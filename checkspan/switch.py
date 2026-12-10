@@ -20,10 +20,16 @@ class Routing:
         enabled = data.get('enabled')
         if type(enabled) is not bool:
             raise Rejection('invalid_enabled', 400)
+        assist = data.get('assist')
+        if assist is not None and type(assist) is not bool:
+            raise Rejection('invalid_assist', 400)
         with self.control:
             if version != self.state['revision']:
                 raise Rejection('stale_settings', revision=self.state['revision'])
-            state = self.state | {'revision': version + 1, 'quota': quota, 'gap_ms': gap, 'enabled': int(enabled)}
+            # Older pages omit the switch; keep whatever the desk last saved.
+            assist = self.state['assist'] if assist is None else int(assist)
+            state = self.state | {'revision': version + 1, 'quota': quota, 'gap_ms': gap,
+                                  'enabled': int(enabled), 'assist': assist}
             active = self.board.update(state, 'reload', started)
             self.state = state
             return active

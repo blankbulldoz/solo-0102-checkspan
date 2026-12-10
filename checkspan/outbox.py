@@ -10,6 +10,10 @@ def pending(conn):
     return conn.execute('SELECT EXISTS (SELECT 1 FROM confirmations WHERE mirror_due) AS waiting').fetchone()['waiting']
 
 
+def backlog(conn):
+    return conn.execute('SELECT count(*) AS waiting FROM confirmations WHERE mirror_due').fetchone()['waiting']
+
+
 def has_backlog(conn, limit):
     return conn.execute('SELECT EXISTS (SELECT 1 FROM confirmations WHERE mirror_due OFFSET %s) AS behind',
                         (limit,)).fetchone()['behind']

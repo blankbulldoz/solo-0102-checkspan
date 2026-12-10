@@ -1,6 +1,6 @@
 from urllib.parse import parse_qs, urlsplit
 
-from . import inputs, inspect
+from . import inputs, inspect, pace
 from .config import SIDES
 from .errors import Rejection
 
@@ -27,8 +27,9 @@ class API:
                 conn.execute('SELECT 1')
             return {'ready': True, 'active': state['active']}
         if path == ['span', 'watch']:
-            return {'routing': self.route.state, **inspect.glance(self.route.stores, self.exchange),
-                    'events': self.route.board.events()}
+            snapshot = {'routing': self.route.state, **inspect.glance(self.route.stores, self.exchange),
+                        'events': self.route.board.events()}
+            return snapshot | {'pace': pace.view(self.route.state, snapshot, self.exchange)}
         if len(path) == 3 and path[:2] == ['span', 'inventory'] and path[2] in SIDES:
             limit = query_integer(query, 'limit', 10000, 1, 10000)
             return inspect.inventory(self.route.stores, path[2], limit)

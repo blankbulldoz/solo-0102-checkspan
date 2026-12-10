@@ -7,6 +7,9 @@ from .config import BROKER_URL
 STREAM = 'checkspan:mirror:v1'
 GROUP = 'projector'
 MEMBER = 'mirrorworker'
+PACE_KEY = 'checkspan:mirror:pace'
+PACE_LOG = 'checkspan:mirror:pace:log'
+PACE_SPAN = 120
 
 
 class Exchange:
@@ -44,3 +47,19 @@ class Exchange:
         groups = self.bus.xinfo_groups(STREAM)
         group = next(g for g in groups if g['name'] == GROUP)
         return {key: group[key] for key in ('pending', 'lag', 'last-delivered-id')}
+
+    def report(self, pace):
+        self.bus.set(PACE_KEY, json.dumps(pace, separators=(',', ':')))
+
+    def reported(self):
+        raw = self.bus.get(PACE_KEY)
+        return json.loads(raw) if raw else None
+
+    def transition(self, entry):
+        with self.bus.pipeline() as batch:
+            batch.lpush(PACE_LOG, json.dumps(entry, separators=(',', ':')))
+            batch.ltrim(PACE_LOG, 0, PACE_SPAN - 1)
+            batch.execute()
+
+    def transitions(self):
+        return [json.loads(raw) for raw in self.bus.lrange(PACE_LOG, 0, PACE_SPAN - 1)]

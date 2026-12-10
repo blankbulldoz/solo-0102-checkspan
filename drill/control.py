@@ -11,10 +11,12 @@ def wait_until(check, seconds=10):
     raise RuntimeError('condition did not become true before deadline')
 
 
-def reload_policy(client, enabled, quota=32, gap_ms=4):
+def reload_policy(client, enabled, quota=32, gap_ms=4, assist=None):
     state = client.ok('/span/watch')['routing']
-    code, data, clock = client.call('/span/reload', {'enabled': enabled, 'quota': quota, 'gap_ms': gap_ms,
-                                                   'revision': state['revision']})
+    body = {'enabled': enabled, 'quota': quota, 'gap_ms': gap_ms, 'revision': state['revision']}
+    if assist is not None:
+        body['assist'] = assist
+    code, data, clock = client.call('/span/reload', body)
     if code != 200:
         raise RuntimeError(f'reload failed: {code} {data}')
     return data | {'operation': clock}
@@ -26,7 +28,6 @@ def wait_mirror(client):
         side = watch['routing']['active']
         return watch if watch['stores'][side].get('queued') == 0 else None
     return wait_until(ready, 20)
-
 
 def cut(client):
     epoch = client.ok('/span/watch')['routing']['epoch']

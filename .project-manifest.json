@@ -69,10 +69,11 @@
     {
       "id": "mirror_apply",
       "name": "镜写",
-      "responsibility": "出列、消息流及候选库应用",
+      "responsibility": "出列、消息流、候选库应用与自动清欠节奏",
       "paths": [
         "checkspan/outbox.py",
         "checkspan/replica.py",
+        "checkspan/pace.py",
         "checkspan/mirrorworker.py",
         "checkspan/exchange.py"
       ],
@@ -138,7 +139,8 @@
         "drill/run.py",
         "drill/rehearsal.py",
         "drill/probe.py",
-        "drill/workload.py"
+        "drill/workload.py",
+        "drill/assist.py"
       ],
       "consumers": [
         "mirror_apply",
@@ -359,11 +361,33 @@
       "entry": "POST /span/reload",
       "steps": [
         "接收 POST /span/reload",
-        "原地调整批量和间隔并递增配置版本"
+        "原地调整批量和间隔并递增配置版本",
+        "可选自动加速开关随保存节奏持久化"
       ],
-      "success": "原地调整批量和间隔并递增配置版本",
+      "success": "原地调整批量、间隔和自动加速并递增配置版本",
       "failure": "旧配置请求覆盖新值",
       "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe reload"
+    },
+    {
+      "id": "recovery_pace",
+      "name": "恢复后自动清欠并回到正常节奏",
+      "module_ids": [
+        "mirror_apply",
+        "settings",
+        "client",
+        "desk"
+      ],
+      "entry": "Redis Stream checkspan:mirror:v1",
+      "steps": [
+        "暂停镜写积累历史确认",
+        "恢复后自动加速清空欠账",
+        "待办回落后回到保存的批量与间隔",
+        "短时消息中断后继续清欠且身份只生效一次",
+        "带载正切与回切后核对两库账项"
+      ],
+      "success": "全部起跑请求在候选库可查且节奏回到保存值",
+      "failure": "欠账期间仍按保守节奏或手工配置被遗忘",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.assist --mode both"
     }
   ],
   "complexity": {

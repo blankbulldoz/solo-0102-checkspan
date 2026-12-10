@@ -13,7 +13,7 @@
     <header class="intro"><h1>消费位置接替台</h1><p>核对待镜写确认，在线移交分区恢复位置的读写权。</p></header>
     <section class="rail" aria-label="持久库与接替">
       <article id="east" class="store"></article>
-      <div class="bridge"><span id="bridge-arrow" aria-hidden="true">⇄</span><b id="mirror">等待状态</b><small id="exchange"></small></div>
+      <div class="bridge"><span id="bridge-arrow" aria-hidden="true">⇄</span><b id="mirror">等待状态</b><small id="exchange"></small><small id="pace"></small></div>
       <article id="west" class="store"></article>
       <footer class="rail-foot"><span id="epoch"></span><button id="move" type="button" disabled>移交读写权</button></footer>
     </section>
@@ -27,7 +27,8 @@
       </section>
       <section class="panel settings">
         <h2>镜写参数</h2>
-        <form id="settings"><label class="toggle"><input type="checkbox" name="enabled">继续发送待镜写确认</label><label>单批上限 <input name="quota" type="number" min="1" max="128" required></label><label>批间间隔（毫秒） <input name="gap_ms" type="number" min="0" max="500" required></label><button disabled>热重载</button></form>
+        <form id="settings"><label class="toggle"><input type="checkbox" name="enabled">继续发送待镜写确认</label><label class="toggle"><input type="checkbox" name="assist">欠账时自动加速，清空后回到左侧保存的节奏</label><label>单批上限 <input name="quota" type="number" min="1" max="128" required></label><label>批间间隔（毫秒） <input name="gap_ms" type="number" min="0" max="500" required></label><button disabled>热重载</button></form>
+        <p id="rhythm" class="result" aria-live="polite">节奏待采样。</p>
       </section>
     </div>
     <section class="panel journal"><header><h2>控制记录</h2><button id="refresh" type="button" class="secondary">刷新</button></header><div class="scroll"><table><thead><tr><th>时间</th><th>动作</th><th>权威库</th><th>纪元</th><th>配置版本</th></tr></thead><tbody id="events"></tbody></table></div></section>

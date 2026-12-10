@@ -54,6 +54,10 @@
     {
       "workflow_id": "reload",
       "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe reload"
+    },
+    {
+      "workflow_id": "recovery_pace",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.assist --mode auto"
     }
   ]
 }
