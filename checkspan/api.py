@@ -28,7 +28,9 @@ class API:
             return {'ready': True, 'active': state['active']}
         if path == ['span', 'watch']:
             return {'routing': self.route.state, **inspect.glance(self.route.stores, self.exchange),
-                    'events': self.route.board.events()}
+                    'events': self.route.board.events(), 'promotes': self.route.board.promotes()}
+        if len(path) == 3 and path[:2] == ['span', 'promote']:
+            return self.route.promote_status(inputs.identity(path[2]))
         if len(path) == 3 and path[:2] == ['span', 'inventory'] and path[2] in SIDES:
             limit = query_integer(query, 'limit', 10000, 1, 10000)
             return inspect.inventory(self.route.stores, path[2], limit)

@@ -1,5 +1,5 @@
 import {request, explain} from './wire.js';
-import {renderStore, renderEvents, rows, sideName} from './panels.js';
+import {renderStore, renderEvents, renderPromotes, rows, sideName} from './panels.js';
 
 const locate = id => document.getElementById(id);
 const settings = locate('settings');
@@ -32,6 +32,7 @@ async function refresh() {
     settings.querySelector('button').disabled = updating;
     updateSettings();
     renderEvents(locate('events'), data.events);
+    renderPromotes(locate('promotes'), data.promotes || []);
   } catch (error) {
     locate('connection').textContent = '状态暂不可用';
     locate('move').disabled = true;
@@ -58,7 +59,24 @@ async function control(path, body, success) {
 }
 
 locate('refresh').onclick = refresh;
-locate('move').onclick = () => control('/span/promote', {epoch: state.epoch}, '读写权已移交。');
+locate('move').onclick = async () => {
+  if (updating) return;
+  updating = true;
+  locate('move').disabled = true;
+  settings.querySelector('button').disabled = true;
+  const requestId = 'desk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  locate('notice').textContent = `接替请求 ${requestId} 正在等候合适窗口…`;
+  try {
+    const result = await request('/span/promote', {epoch: state.epoch, wait_ms: 4000, request_id: requestId});
+    editing = false;
+    locate('notice').textContent = result.replayed ? `接替请求 ${requestId} 此前已接任。` : '读写权已移交。';
+  } catch (error) {
+    locate('notice').textContent = explain(error);
+  } finally {
+    updating = false;
+    await refresh();
+  }
+};
 settings.oninput = () => { editing = true; };
 settings.onsubmit = event => {
   event.preventDefault();

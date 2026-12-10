@@ -6,9 +6,9 @@ from urllib.parse import urlsplit
 
 
 class Client:
-    def __init__(self):
+    def __init__(self, timeout=4):
         url = urlsplit(os.getenv('SPAN_URL', 'http://127.0.0.1:8102'))
-        self.connection = HTTPConnection(url.hostname, url.port, timeout=4)
+        self.connection = HTTPConnection(url.hostname, url.port, timeout=timeout)
 
     def close(self):
         self.connection.close()

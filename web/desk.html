@@ -30,6 +30,7 @@
         <form id="settings"><label class="toggle"><input type="checkbox" name="enabled">继续发送待镜写确认</label><label>单批上限 <input name="quota" type="number" min="1" max="128" required></label><label>批间间隔（毫秒） <input name="gap_ms" type="number" min="0" max="500" required></label><button disabled>热重载</button></form>
       </section>
     </div>
+    <section class="panel journal"><header><h2>接替请求</h2></header><div class="scroll"><table><thead><tr><th>请求</th><th>状态</th><th>纪元</th><th>等待（毫秒）</th></tr></thead><tbody id="promotes"></tbody></table></div></section>
     <section class="panel journal"><header><h2>控制记录</h2><button id="refresh" type="button" class="secondary">刷新</button></header><div class="scroll"><table><thead><tr><th>时间</th><th>动作</th><th>权威库</th><th>纪元</th><th>配置版本</th></tr></thead><tbody id="events"></tbody></table></div></section>
   </main>
 </body>

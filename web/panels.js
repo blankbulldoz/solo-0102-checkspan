@@ -32,8 +32,16 @@ export function renderStore(section, tag, state, active) {
   if (state.unavailable) section.append(element('small', '暂时无法采样'));
 }
 
+const eventKinds = {promote: '移交读写权', reload: '热重载', promote_expired: '接替到期', promote_superseded: '接替被取代'};
+const promoteStates = {waiting: '正在等候', promoted: '已接任', expired: '已到期', superseded: '已被取代'};
+
 export function renderEvents(section, events) {
   rows(section, events.map(event => [new Date(event.effective_us / 1000).toLocaleTimeString('zh-CN'),
-    event.kind === 'promote' ? '移交读写权' : '热重载', sideName(event.details.active), event.details.epoch, event.details.revision]),
+    eventKinds[event.kind] || event.kind, sideName(event.details.active), event.details.epoch, event.details.revision]),
   '还未发生切流或热重载。');
+}
+
+export function renderPromotes(section, promotes) {
+  rows(section, promotes.map(item => [item.request_id, promoteStates[item.status] || item.status,
+    item.epoch, item.wait_ms]), '还没有接替请求。');
 }
