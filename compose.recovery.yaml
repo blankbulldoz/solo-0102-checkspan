@@ -1,0 +1,7 @@
+# 镜写恢复验收的 Compose 叠加配置：
+# 仅给一次性的 load 验收容器挂载宿主机 evidence 目录，
+# 用于接收 recovery.py 的 JSON 报告与进程控制标记（coord/）。
+services:
+  load:
+    volumes:
+      - ./evidence:/evidence

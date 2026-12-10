@@ -138,7 +138,8 @@
         "drill/run.py",
         "drill/rehearsal.py",
         "drill/probe.py",
-        "drill/workload.py"
+        "drill/workload.py",
+        "drill/recovery.py"
       ],
       "consumers": [
         "mirror_apply",
@@ -346,6 +347,28 @@
       "success": "两侧相继接管，读写请求与切流重叠",
       "failure": "确认丢失、重复生效或非预期失败",
       "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.run"
+    },
+    {
+      "id": "recovery_acceptance",
+      "name": "镜写进程重启两恢复分支验收",
+      "entry": "./scripts/recovery_acceptance.sh -> python -m drill.recovery",
+      "module_ids": [
+        "client",
+        "mirror_apply",
+        "storage",
+        "confirmation",
+        "routing",
+        "inspection"
+      ],
+      "steps": [
+        "经接收请求制造权威库独有与候选已落地消息待确认两类各至少16条持久现场并逐条记录初始侧和修订",
+        "重启真实镜写进程，验证前者补候选、后者重复投递幂等消化且位置不二次推进",
+        "8路背景写入跨一次正切与一次回切，两次控制窗口均与背景实测往返交叠",
+        "按分区复算历史顺序并用同一轮材料验证等总数身份替换必失败并指出原身份"
+      ],
+      "success": "17项检查全部通过，60秒预算内给出ACCEPTED裁决与证据JSON",
+      "failure": "任一分支未恢复、历史不可复算、控制无交叠、预算超时或身份替换未被识别",
+      "verification": "bash scripts/recovery_acceptance.sh"
     },
     {
       "id": "reload",
