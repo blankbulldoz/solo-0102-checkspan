@@ -23,7 +23,7 @@ export function renderStore(section, tag, state, active) {
   const heading = element('h2', sideName(tag));
   heading.append(Object.assign(element('span', active ? '当前权威' : '候选副本'), {className:'role'}));
   const stats = Object.assign(document.createElement('dl'), {className:'tallies'});
-  for (const [key, label] of [['receipts', '确认'], ['queued', '待镜写'], ['positions', '分区']]) {
+  for (const [key, label] of [['receipts', '确认'], ['queued', '待镜写'], ['groups', '组回执'], ['group_queued', '组待写'], ['positions', '分区']]) {
     const stat = document.createElement('div');
     stat.append(element('dt', label), element('dd', state[key] ?? '—'));
     stats.append(stat);

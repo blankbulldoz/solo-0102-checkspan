@@ -6,7 +6,7 @@ from psycopg import Error as DatabaseError
 from psycopg_pool import PoolTimeout
 from redis import RedisError
 
-from . import outbox, replica
+from . import groups, outbox, replica
 from .board import Board
 from .config import peer
 from .exchange import Exchange
@@ -14,14 +14,26 @@ from .stores import Stores
 
 
 def land(stores, exchange, messages):
-    for origin, group in groupby(messages, key=lambda item: item[1]['origin']):
-        batch = list(group)
+    singles = [(msg_id, payload) for msg_id, kind, payload in messages if kind == 'receipt']
+    grouped = [(msg_id, payload) for msg_id, kind, payload in messages if kind == 'group']
+    for origin, batch_items in groupby(singles, key=lambda item: item[1]['origin']):
+        batch = list(batch_items)
         with stores.connection(peer(origin)) as candidate:
             for _, row in batch:
                 replica.apply(candidate, row)
         with stores.connection(origin) as source:
             outbox.settle(source, [row['request_id'] for _, row in batch])
         exchange.complete([msg_id for msg_id, _ in batch])
+
+    # Each group envelope is one transaction on the candidate: all members land
+    # together or the whole group is retried, so a standby never shows a half group.
+    for msg_id, envelope in grouped:
+        origin = envelope['group']['origin']
+        with stores.connection(peer(origin)) as candidate:
+            replica.apply_group(candidate, envelope)
+        with stores.connection(origin) as source:
+            groups.settle(source, [envelope['group']['request_id']])
+        exchange.complete([msg_id])
 
 
 def round_trip(stores, exchange, state):
@@ -30,8 +42,9 @@ def round_trip(stores, exchange, state):
     if not messages and state['enabled']:
         with stores.connection(state['active']) as source:
             rows = outbox.queued(source, quota)
-        if rows:
-            exchange.publish(rows)
+            envelopes = groups.due_envelopes(source, quota)
+        if rows or envelopes:
+            exchange.publish(rows, envelopes)
             messages = exchange.deliver(quota)
     land(stores, exchange, messages)
     return len(messages)

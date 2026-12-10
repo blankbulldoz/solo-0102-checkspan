@@ -75,5 +75,21 @@ lookup.onsubmit = async event => {
     rows(locate('history'), data.history.map(r => [r.revision, r.offset_value, r.request_id]), '此分区尚无确认。');
   } catch (error) { locate('position').textContent = explain(error); }
 };
+const groupLookup = locate('group-lookup');
+groupLookup.onsubmit = async event => {
+  event.preventDefault();
+  const id = groupLookup.elements.namedItem('request_id').value.trim();
+  try {
+    const data = await request(`/span/group-receipt/${encodeURIComponent(id)}`);
+    locate('group-result').textContent =
+      `${data.subscription} · ${data.member_count} 个分区 · 原接单 ${sideName(data.origin)} · 纪元 ${data.epoch} · 指纹 ${String(data.body_fingerprint).slice(0, 12)}`;
+    rows(locate('group-members'),
+      data.members.map(m => [m.shard, m.expected_revision, m.revision, m.offset, m.request_id]),
+      '此身份没有组回执。');
+  } catch (error) {
+    locate('group-result').textContent = explain(error);
+    rows(locate('group-members'), [], '');
+  }
+};
 refresh();
 setInterval(refresh, 1700);

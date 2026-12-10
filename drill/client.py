@@ -1,14 +1,21 @@
 import json
 import os
+import socket
 from http.client import HTTPConnection
 from time import perf_counter, time_ns
 from urllib.parse import urlsplit
 
 
+class NodelayConnection(HTTPConnection):
+    def connect(self):
+        super().connect()
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+
 class Client:
     def __init__(self):
         url = urlsplit(os.getenv('SPAN_URL', 'http://127.0.0.1:8102'))
-        self.connection = HTTPConnection(url.hostname, url.port, timeout=4)
+        self.connection = NodelayConnection(url.hostname, url.port, timeout=4)
 
     def close(self):
         self.connection.close()

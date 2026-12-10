@@ -12,7 +12,8 @@ def main():
     args = parser.parse_args()
     result = exercise(args.lanes, args.period_ms / 1000)
     if not args.evidence:
-        result = {key: result[key] for key in ('subscription', 'summary', 'windows')}
+        result = {key: result[key] for key in
+                  ('subscription', 'summary', 'windows', 'group_report', 'promotions')}
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

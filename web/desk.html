@@ -30,6 +30,12 @@
         <form id="settings"><label class="toggle"><input type="checkbox" name="enabled">继续发送待镜写确认</label><label>单批上限 <input name="quota" type="number" min="1" max="128" required></label><label>批间间隔（毫秒） <input name="gap_ms" type="number" min="0" max="500" required></label><button disabled>热重载</button></form>
       </section>
     </div>
+    <section class="panel group-query">
+      <h2>组回执 · 2–8 分区一次交卷</h2>
+      <form id="group-lookup"><label style="flex:1">组请求身份 <input name="request_id" placeholder="例如 signal-xxxx-pair-before_forward-0" required></label><button>查组回执</button></form>
+      <p id="group-result" class="result" aria-live="polite">输入整组提交时使用的 request_id，回查组回执与每个成员的预期修订、生效修订和目标位置。</p>
+      <div class="scroll"><table><thead><tr><th>分区</th><th>预期修订</th><th>生效修订</th><th>目标位置</th><th>成员确认号</th></tr></thead><tbody id="group-members"></tbody></table></div>
+    </section>
     <section class="panel journal"><header><h2>控制记录</h2><button id="refresh" type="button" class="secondary">刷新</button></header><div class="scroll"><table><thead><tr><th>时间</th><th>动作</th><th>权威库</th><th>纪元</th><th>配置版本</th></tr></thead><tbody id="events"></tbody></table></div></section>
   </main>
 </body>

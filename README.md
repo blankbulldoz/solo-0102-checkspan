@@ -18,6 +18,9 @@ docker compose run --rm -T load
 | 入口 | 输入与结果 |
 | --- | --- |
 | `POST /span/confirm` | `{"request_id":"field-01","subscription":"signal","shard":0,"expected_revision":0,"offset":18}`。返回原始持久确认、是否重复，以及本次接单侧和纪元。 |
+| `POST /span/group/confirm`（别名 `/span/group-confirm`、`/span/confirm-group`） | `{"request_id":"group-01","subscription":"signal","members":[{"shard":0,"expected_revision":0,"offset":18},{"shard":1,"expected_revision":0,"offset":21}]}`。一个请求身份提交同一次检查点的 2–8 个分区，组内分区不重复。整组在单个数据库事务内按分区顺序锁定并校验：任一成员的预期修订失效（`revision_conflict`）或目标位置不前进（`offset_not_forward`），整组回滚，其他成员也不前进，两库都不留半份组回执。成功返回 `group` 组回执（每个成员的确定性确认号 `<组身份>:g<序号>`、预期/生效修订、目标位置）、`duplicate` 与接单侧/纪元；同身份同正文重投取回同一份组回执并标记重复；同身份换正文返回 `request_identity_conflict`。 |
+| `GET /span/group-receipt/group-01`（别名 `/span/group/group-01`） | 按组请求身份查回整份组回执与全部成员。 |
+| `GET /span/group-position/signal?shards=0,1,2` | 在单个可重复读快照内一次读取整组分区位置；恢复读取只能看到整组确认之前或之后的位置。`shards` 为 1–16 个不重复分区。 |
 | `GET /span/position/signal/0?after=0&limit=20` | 当前恢复位置和可选历史。`after` 是排他修订边界，`limit` 为 0–100。 |
 | `GET /span/receipt/field-01` | 按身份查原确认。 |
 | `GET /span/watch` | 路由、配置版本、消息流、双侧汇总及最近 40 个控制事件。 |
@@ -26,6 +29,8 @@ docker compose run --rm -T load
 | `POST /span/promote` | `{"epoch":1}`。以当前纪元尝试接替，通过后递增纪元。欠账较多时立即返回 `409 mirror_behind` 并维持原侧。 |
 
 缺省位置和修订为 0。确认必须前进并匹配上次见到的修订。旧身份原文重投返回原确认，换正文返回 `request_identity_conflict`。新身份的旧修订返回 `revision_conflict`，有效修订和落后位置返回 `offset_not_forward`。这些 409 不推进位置。
+
+组回执与其成员确认在权威侧同一事务提交；镜写时整组作为一条 Redis Stream 信封投递，候选侧在一个事务内应用全部成员与组回执，重复信封按组身份和整条回执核对，每个成员在双库各仅生效一次。`drill.run` 的八路持续写入贯穿正切（east→west）与回切（west→east），并在三个阶段穿插至少 8 组两分区确认、4 组八分区确认、一次并发组内竞争、一次旧修订成员的整组拒绝、一次并发快照原子可见性采样，以及跨切流重发已成功整组的同回执核对。`--evidence` 输出的 `group_report` 给出计数、竞争胜负、混合快照数（必须为 0）、重发纪元和双库成员一次生效核验；`summary.p95_ms` 守护原单分区首发请求 P95 不超过 150 ms。短流程可运行 `docker compose run --rm -T --no-deps load python -m drill.probe group` 单独核验组契约。
 
 ## 运行组成
 

@@ -24,7 +24,8 @@ def wait_mirror(client):
     def ready():
         watch = client.ok('/span/watch')
         side = watch['routing']['active']
-        return watch if watch['stores'][side].get('queued') == 0 else None
+        store = watch['stores'][side]
+        return watch if store.get('queued') == 0 and store.get('group_queued', 0) == 0 else None
     return wait_until(ready, 20)
 
 

@@ -1,7 +1,7 @@
 from threading import Lock
 from time import monotonic, sleep, time_ns
 
-from . import inputs, outbox
+from . import groups, inputs, outbox
 from .config import peer
 from .errors import Rejection
 
@@ -40,14 +40,14 @@ class Routing:
             with self.stores.connection(old['active']) as source, self.stores.connection(target) as candidate:
                 candidate.execute('SELECT 1')
                 limit = min(old['quota'], 24) if old['enabled'] else 0
-                if outbox.has_backlog(source, limit):
+                if outbox.has_backlog(source, limit) or groups.has_backlog(source, limit):
                     raise Rejection('mirror_behind')
                 with self.gate.fence(0.075) as clear:
                     if not clear:
                         raise Rejection('inflight_busy')
                     source.execute("SET LOCAL statement_timeout='75ms'")
                     deadline = monotonic() + 0.080
-                    while outbox.pending(source):
+                    while outbox.pending(source) or groups.pending(source):
                         if not limit or monotonic() >= deadline:
                             raise Rejection('mirror_behind')
                         sleep(0.006)

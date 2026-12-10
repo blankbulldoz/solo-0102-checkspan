@@ -1,3 +1,4 @@
+import socket
 from http.server import ThreadingHTTPServer
 
 from .api import API
@@ -17,6 +18,10 @@ class Gateway(ThreadingHTTPServer):
     def get_request(self):
         sock, addr = super().get_request()
         sock.settimeout(10)
+        # Responses are written as status/headers then body; without NODELAY the
+        # server Nagle buffer can wait for the client delayed-ACK (~40ms) on
+        # every keep-alive POST. The drill's P95 budget depends on tight turns.
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         return sock, addr
 
 
