@@ -1,0 +1,366 @@
+[
+  {
+    "kind": "success",
+    "request_id": "signal-1bebc5d11b-manual:manual-ok",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b-manual",
+      "shard": 7,
+      "request_id": "signal-1bebc5d11b-manual:manual-ok",
+      "expected_revision": 0,
+      "offset": 9001
+    },
+    "client_record": {
+      "status": 200,
+      "data": {
+        "receipt": {
+          "request_id": "signal-1bebc5d11b-manual:manual-ok",
+          "subscription": "signal-1bebc5d11b-manual",
+          "shard": 7,
+          "offset_value": 9001,
+          "revision": 1,
+          "epoch": 3,
+          "origin": "east"
+        },
+        "duplicate": false,
+        "served_by": "east",
+        "served_epoch": 3
+      },
+      "clock": {
+        "start_us": 1796926816691531,
+        "end_us": 1796926816695307,
+        "ms": 3.777
+      }
+    },
+    "note": "前台正常提交并读到 200 持久确认",
+    "injected_at_us": 1796926816695330
+  },
+  {
+    "kind": "abandoned_rst",
+    "request_id": "signal-1bebc5d11b-s4:rst-valid-1",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b",
+      "shard": 4,
+      "request_id": "signal-1bebc5d11b-s4:rst-valid-1",
+      "expected_revision": 103,
+      "offset": 314
+    },
+    "client_record": {
+      "client_outcome": "rst_aborted_no_response",
+      "sent_body": {
+        "subscription": "signal-1bebc5d11b",
+        "shard": 4,
+        "request_id": "signal-1bebc5d11b-s4:rst-valid-1",
+        "expected_revision": 103,
+        "offset": 314
+      },
+      "clock": {
+        "start_us": 1796926816696848,
+        "end_us": 1796926816696897,
+        "ms": 0.054
+      }
+    },
+    "note": "发完即 RST 未读应答；发送时权威=east 纪元=3",
+    "injected_at_us": 1796926816702529
+  },
+  {
+    "kind": "oldside_late_check",
+    "request_id": "signal-1bebc5d11b-s4:oldside-late-check",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b",
+      "shard": 4,
+      "request_id": "signal-1bebc5d11b-s4:oldside-late-check",
+      "expected_revision": 104,
+      "offset": 319
+    },
+    "client_record": {
+      "abort": {
+        "client_outcome": "rst_aborted_no_response",
+        "sent_body": {
+          "subscription": "signal-1bebc5d11b",
+          "shard": 4,
+          "request_id": "signal-1bebc5d11b-s4:oldside-late-check",
+          "expected_revision": 104,
+          "offset": 319
+        },
+        "clock": {
+          "start_us": 1796926817320610,
+          "end_us": 1796926817320658,
+          "ms": 0.054
+        }
+      },
+      "routing_at_send": {
+        "active": "east",
+        "epoch": 3,
+        "revision": 5,
+        "enabled": 0,
+        "quota": 24,
+        "gap_ms": 8
+      },
+      "routing_at_lookup": {
+        "active": "west",
+        "epoch": 4,
+        "revision": 6,
+        "enabled": 1,
+        "quota": 24,
+        "gap_ms": 8
+      },
+      "lookup_after_takeover": {
+        "status": 200,
+        "data": {
+          "request_id": "signal-1bebc5d11b-s4:oldside-late-check",
+          "subscription": "signal-1bebc5d11b",
+          "shard": 4,
+          "offset_value": 319,
+          "revision": 105,
+          "epoch": 3,
+          "origin": "east"
+        },
+        "clock": {
+          "start_us": 1796926818350374,
+          "end_us": 1796926818350925,
+          "ms": 0.551
+        }
+      }
+    },
+    "note": "发送时落在旧权威侧并 RST 丢开，接替到新侧后才按身份回查",
+    "injected_at_us": 1796926818350943
+  },
+  {
+    "kind": "abandoned_rst",
+    "request_id": "signal-1bebc5d11b-s4:rst-valid-2",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b",
+      "shard": 4,
+      "request_id": "signal-1bebc5d11b-s4:rst-valid-2",
+      "expected_revision": 105,
+      "offset": 324
+    },
+    "client_record": {
+      "client_outcome": "rst_aborted_no_response",
+      "sent_body": {
+        "subscription": "signal-1bebc5d11b",
+        "shard": 4,
+        "request_id": "signal-1bebc5d11b-s4:rst-valid-2",
+        "expected_revision": 105,
+        "offset": 324
+      },
+      "clock": {
+        "start_us": 1796926818353375,
+        "end_us": 1796926818353416,
+        "ms": 0.046
+      }
+    },
+    "note": "发完即 RST 未读应答；发送时权威=west 纪元=4",
+    "injected_at_us": 1796926818357786
+  },
+  {
+    "kind": "no_evidence",
+    "request_id": "signal-1bebc5d11b-s4:rst-stale-rev",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b",
+      "shard": 4,
+      "request_id": "signal-1bebc5d11b-s4:rst-stale-rev",
+      "expected_revision": 105,
+      "offset": 333
+    },
+    "client_record": {
+      "client_outcome": "rst_aborted_no_response",
+      "sent_body": {
+        "subscription": "signal-1bebc5d11b",
+        "shard": 4,
+        "request_id": "signal-1bebc5d11b-s4:rst-stale-rev",
+        "expected_revision": 105,
+        "offset": 333
+      },
+      "clock": {
+        "start_us": 1796926818659360,
+        "end_us": 1796926818659407,
+        "ms": 0.051
+      }
+    },
+    "note": "RST 丢开且 expected_revision 落后；服务端应判 revision_conflict，无持久证据",
+    "injected_at_us": 1796926818659415
+  },
+  {
+    "kind": "success",
+    "request_id": "signal-1bebc5d11b-conflict:identity-base",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b-conflict",
+      "shard": 8,
+      "expected_revision": 0,
+      "offset": 10,
+      "request_id": "signal-1bebc5d11b-conflict:identity-base"
+    },
+    "client_record": {
+      "status": 200,
+      "data": {
+        "receipt": {
+          "request_id": "signal-1bebc5d11b-conflict:identity-base",
+          "subscription": "signal-1bebc5d11b-conflict",
+          "shard": 8,
+          "offset_value": 10,
+          "revision": 1,
+          "epoch": 4,
+          "origin": "west"
+        },
+        "duplicate": false,
+        "served_by": "west",
+        "served_epoch": 4
+      },
+      "clock": {
+        "start_us": 1796926818659424,
+        "end_us": 1796926818662583,
+        "ms": 3.16
+      }
+    },
+    "note": "专用分片首个有效确认（作为身份冲突基线，期望 200）",
+    "injected_at_us": 1796926818662656
+  },
+  {
+    "kind": "conflict",
+    "request_id": "signal-1bebc5d11b-conflict:identity-base",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b-conflict",
+      "shard": 8,
+      "expected_revision": 0,
+      "offset": 11,
+      "request_id": "signal-1bebc5d11b-conflict:identity-base"
+    },
+    "client_record": {
+      "status": 409,
+      "data": {
+        "error": "request_identity_conflict"
+      },
+      "clock": {
+        "start_us": 1796926818662672,
+        "end_us": 1796926818663705,
+        "ms": 1.033
+      }
+    },
+    "note": "相同身份正文对不上：同 request_id 换 offset，期望 request_identity_conflict",
+    "injected_at_us": 1796926818663728
+  },
+  {
+    "kind": "conflict",
+    "request_id": "signal-1bebc5d11b-conflict:stale-revision",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b-conflict",
+      "shard": 8,
+      "expected_revision": 0,
+      "offset": 20,
+      "request_id": "signal-1bebc5d11b-conflict:stale-revision"
+    },
+    "client_record": {
+      "status": 409,
+      "data": {
+        "error": "revision_conflict",
+        "current": {
+          "offset_value": 10,
+          "revision": 1
+        }
+      },
+      "clock": {
+        "start_us": 1796926818663739,
+        "end_us": 1796926818664731,
+        "ms": 0.993
+      }
+    },
+    "note": "新身份但 expected_revision=0 已落后，期望 revision_conflict",
+    "injected_at_us": 1796926818664745
+  },
+  {
+    "kind": "conflict",
+    "request_id": "signal-1bebc5d11b-conflict:offset-backward",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b-conflict",
+      "shard": 8,
+      "request_id": "signal-1bebc5d11b-conflict:offset-backward",
+      "expected_revision": 1,
+      "offset": 3
+    },
+    "client_record": {
+      "status": 409,
+      "data": {
+        "error": "offset_not_forward",
+        "current": {
+          "offset_value": 10,
+          "revision": 1
+        }
+      },
+      "clock": {
+        "start_us": 1796926818664756,
+        "end_us": 1796926818665438,
+        "ms": 0.682
+      }
+    },
+    "note": "修订正确但 offset 不前进，期望 offset_not_forward",
+    "injected_at_us": 1796926818665448
+  },
+  {
+    "kind": "no_evidence",
+    "request_id": "signal-1bebc5d11b-conflict:never-sent",
+    "original_intent": {
+      "subscription": "signal-1bebc5d11b-conflict",
+      "shard": 8,
+      "request_id": "signal-1bebc5d11b-conflict:never-sent",
+      "expected_revision": 1,
+      "offset": 99,
+      "_status": "intended_but_never_dispatched"
+    },
+    "client_record": {
+      "lookup": {
+        "status": 404,
+        "data": {
+          "error": "unknown_receipt"
+        },
+        "clock": {
+          "start_us": 1796926818665452,
+          "end_us": 1796926818665943,
+          "ms": 0.491
+        }
+      }
+    },
+    "note": "意图存在但请求从未发出，期望 unknown_receipt",
+    "injected_at_us": 1796926818665952
+  },
+  {
+    "kind": "no_evidence",
+    "request_id": "signal-1bebc5d11b:malformed-json#1",
+    "original_intent": {
+      "_status": "malformed_json_no_identity"
+    },
+    "client_record": {
+      "client_outcome": "rst_aborted_no_response",
+      "sent_body": {
+        "_raw": "{broken-json"
+      },
+      "clock": {
+        "start_us": 1796926818665954,
+        "end_us": 1796926818665989,
+        "ms": 0.04
+      }
+    },
+    "note": "非法 JSON，服务端 invalid_json(400)，不存在请求身份，无持久效果",
+    "injected_at_us": 1796926818665996
+  },
+  {
+    "kind": "no_evidence",
+    "request_id": "signal-1bebc5d11b:empty-body#1",
+    "original_intent": {
+      "_status": "empty_body"
+    },
+    "client_record": {
+      "status": 400,
+      "data": {
+        "error": "invalid_request_id"
+      },
+      "clock": {
+        "start_us": 1796926818666003,
+        "end_us": 1796926818667133,
+        "ms": 1.131
+      }
+    },
+    "note": "空 JSON 对象无法通过身份校验，期望 4xx，无持久效果",
+    "injected_at_us": 1796926818667173
+  }
+]

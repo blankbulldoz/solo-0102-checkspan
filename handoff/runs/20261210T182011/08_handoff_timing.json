@@ -1,0 +1,8 @@
+{
+  "handoff_generated_us": 1796926820184798,
+  "first_running_record_us": 1796926811675240,
+  "window_first_record_to_handoff_seconds": 8.5096,
+  "sweep_elapsed_seconds": 0.1116,
+  "identities_covered": 32,
+  "within_60s_budget": true
+}

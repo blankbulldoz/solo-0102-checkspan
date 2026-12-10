@@ -1,0 +1,65 @@
+{
+  "promote": {
+    "result": {
+      "active": "west",
+      "epoch": 4,
+      "revision": 6,
+      "enabled": 1,
+      "quota": 24,
+      "gap_ms": 8,
+      "requested_us": 1796926818342550,
+      "effective_us": 1796926818343222
+    },
+    "attempts": [
+      {
+        "status": 200,
+        "result": {
+          "active": "west",
+          "epoch": 4,
+          "revision": 6,
+          "enabled": 1,
+          "quota": 24,
+          "gap_ms": 8,
+          "requested_us": 1796926818342550,
+          "effective_us": 1796926818343222
+        },
+        "start_us": 1796926818342259,
+        "end_us": 1796926818348762,
+        "ms": 6.505
+      }
+    ]
+  },
+  "routing_at_send": {
+    "active": "east",
+    "epoch": 3,
+    "revision": 5,
+    "enabled": 0,
+    "quota": 24,
+    "gap_ms": 8
+  },
+  "routing_at_lookup": {
+    "active": "west",
+    "epoch": 4,
+    "revision": 6,
+    "enabled": 1,
+    "quota": 24,
+    "gap_ms": 8
+  },
+  "lookup": {
+    "status": 200,
+    "data": {
+      "request_id": "signal-1bebc5d11b-s4:oldside-late-check",
+      "subscription": "signal-1bebc5d11b",
+      "shard": 4,
+      "offset_value": 319,
+      "revision": 105,
+      "epoch": 3,
+      "origin": "east"
+    },
+    "clock": {
+      "start_us": 1796926818350374,
+      "end_us": 1796926818350925,
+      "ms": 0.551
+    }
+  }
+}

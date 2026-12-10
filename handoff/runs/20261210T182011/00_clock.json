@@ -1,0 +1,12 @@
+{
+  "scenario_start_us": 1796926811651461,
+  "initial_routing": {
+    "active": "east",
+    "epoch": 1,
+    "revision": 1,
+    "enabled": 0,
+    "quota": 24,
+    "gap_ms": 10
+  },
+  "scenario_end_us": 1796926819888816
+}

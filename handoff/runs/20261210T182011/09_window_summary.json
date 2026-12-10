@@ -1,0 +1,14 @@
+{
+  "subscription": "signal-1bebc5d11b",
+  "first_running_record_us": 1796926811675240,
+  "handoff_table_written_us": 1796926820185379,
+  "total_window_seconds": 8.5101,
+  "post_scenario_window_seconds": 0.2963,
+  "sweep_elapsed_seconds": 0.1116,
+  "identities_covered": 32,
+  "resend_candidates": 4,
+  "resend_all_duplicate_no_new_effect": true,
+  "within_60s_budget": true,
+  "meets_min_24_identities": true,
+  "handoff_md": "/workspace/handoff/runs/20261210T182011/HANDOFF.md"
+}

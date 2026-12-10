@@ -1,0 +1,58 @@
+{
+  "watch": {
+    "routing": {
+      "active": "east",
+      "epoch": 1,
+      "revision": 2,
+      "enabled": 0,
+      "quota": 24,
+      "gap_ms": 8
+    },
+    "stores": {
+      "east": {
+        "receipts": 293,
+        "queued": 293,
+        "positions": 7,
+        "sampled_us": 1796926813678905
+      },
+      "west": {
+        "receipts": 0,
+        "queued": 0,
+        "positions": 0,
+        "sampled_us": 1796926813679439
+      }
+    },
+    "exchange": {
+      "pending": 0,
+      "lag": 0,
+      "last-delivered-id": "0-0"
+    },
+    "events": [
+      {
+        "number": 1,
+        "kind": "reload",
+        "requested_us": 1796926811659136,
+        "effective_us": 1796926811659334,
+        "details": {
+          "active": "east",
+          "epoch": 1,
+          "revision": 2,
+          "enabled": 0,
+          "quota": 24,
+          "gap_ms": 8
+        }
+      }
+    ]
+  },
+  "denied_promote": {
+    "status": 409,
+    "data": {
+      "error": "mirror_behind"
+    },
+    "clock": {
+      "start_us": 1796926813686305,
+      "end_us": 1796926813689034,
+      "ms": 2.73
+    }
+  }
+}

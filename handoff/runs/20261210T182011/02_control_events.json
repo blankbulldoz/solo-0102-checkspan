@@ -1,0 +1,114 @@
+{
+  "enable_mirror": {
+    "status": 200,
+    "data": {
+      "active": "east",
+      "epoch": 1,
+      "revision": 3,
+      "enabled": 1,
+      "quota": 24,
+      "gap_ms": 8,
+      "requested_us": 1796926813694761,
+      "effective_us": 1796926813695143
+    },
+    "clock": {
+      "start_us": 1796926813692526,
+      "end_us": 1796926813706392,
+      "ms": 13.867
+    }
+  },
+  "forward_promote": {
+    "result": {
+      "active": "west",
+      "epoch": 2,
+      "revision": 3,
+      "enabled": 1,
+      "quota": 24,
+      "gap_ms": 8,
+      "requested_us": 1796926814729765,
+      "effective_us": 1796926814821278
+    },
+    "attempts": [
+      {
+        "status": 200,
+        "result": {
+          "active": "west",
+          "epoch": 2,
+          "revision": 3,
+          "enabled": 1,
+          "quota": 24,
+          "gap_ms": 8,
+          "requested_us": 1796926814729765,
+          "effective_us": 1796926814821278
+        },
+        "start_us": 1796926814718301,
+        "end_us": 1796926814831867,
+        "ms": 113.568
+      }
+    ]
+  },
+  "reload_tune": {
+    "status": 200,
+    "data": {
+      "active": "west",
+      "epoch": 2,
+      "revision": 4,
+      "enabled": 1,
+      "quota": 24,
+      "gap_ms": 8,
+      "requested_us": 1796926815658397,
+      "effective_us": 1796926815658642
+    },
+    "clock": {
+      "start_us": 1796926815658092,
+      "end_us": 1796926815664407,
+      "ms": 6.316
+    }
+  },
+  "return_promote": {
+    "result": {
+      "active": "east",
+      "epoch": 3,
+      "revision": 4,
+      "enabled": 1,
+      "quota": 24,
+      "gap_ms": 8,
+      "requested_us": 1796926816266776,
+      "effective_us": 1796926816281929
+    },
+    "attempts": [
+      {
+        "status": 200,
+        "result": {
+          "active": "east",
+          "epoch": 3,
+          "revision": 4,
+          "enabled": 1,
+          "quota": 24,
+          "gap_ms": 8,
+          "requested_us": 1796926816266776,
+          "effective_us": 1796926816281929
+        },
+        "start_us": 1796926816266536,
+        "end_us": 1796926816288047,
+        "ms": 21.512
+      }
+    ]
+  },
+  "routing_after_forward": {
+    "active": "west",
+    "epoch": 2,
+    "revision": 3,
+    "enabled": 1,
+    "quota": 24,
+    "gap_ms": 8
+  },
+  "routing_after_back": {
+    "active": "east",
+    "epoch": 3,
+    "revision": 4,
+    "enabled": 1,
+    "quota": 24,
+    "gap_ms": 8
+  }
+}
