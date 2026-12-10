@@ -1,4 +1,4 @@
-FIELDS = 'request_id, subscription, shard, offset_value, revision, epoch, origin'
+FIELDS = 'request_id, subscription, shard, offset_value, revision, epoch, origin, range_start, range_end'
 
 
 def get(conn, request_id):
@@ -7,7 +7,7 @@ def get(conn, request_id):
 
 def save(conn, row, mirror_due):
     return conn.execute(f'''INSERT INTO confirmations ({FIELDS}, mirror_due)
-                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {FIELDS}''',
+                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {FIELDS}''',
                         (*[row[field.strip()] for field in FIELDS.split(',')], mirror_due)).fetchone()
 
 

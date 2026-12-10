@@ -8,7 +8,37 @@ from checkspan.exchange import Exchange
 from .client import Client
 from .control import reload_policy, wait_mirror, wait_until
 from .observations import require
-from .workload import intent, push
+from .workload import intent, push, range_intent
+
+
+def run_ranges(client, subscription):
+    """Short range-confirmation flow: out-of-order ranges, a held gap, replay."""
+    base = push(client, range_intent(subscription, 0, subscription + ':base', 0, 1, 100))
+    require(base['status'] == 200 and base['received']['receipt']['offset_value'] == 100, 'base range failed')
+    first = push(client, range_intent(subscription, 0, subscription + ':r101', 1, 101, 120))
+    require(first['status'] == 200 and first['received']['receipt']['offset_value'] == 120, 'first range failed')
+    later = push(client, range_intent(subscription, 0, subscription + ':r141', 2, 141, 160))
+    require(later['status'] == 200 and later['received']['receipt']['offset_value'] == 120,
+            'watermark jumped an open gap')
+    view = client.ok(f'/span/position/{subscription}/0')
+    require(view['position']['offset_value'] == 120 and view['pending_ranges'] == [[141, 160]],
+            'pending range not reported')
+    # Exact original-request replay returns the stored receipt without a revision.
+    replay = push(client, range_intent(subscription, 0, subscription + ':r141', 2, 141, 160))
+    require(replay['status'] == 200 and replay['received']['duplicate']
+            and replay['received']['receipt'] == later['received']['receipt'], 'range replay not idempotent')
+    # Filling the gap counts the earlier registered range exactly once.
+    fill = push(client, range_intent(subscription, 0, subscription + ':gap', 3, 121, 140))
+    require(fill['status'] == 200 and fill['received']['receipt']['offset_value'] == 160, 'gap fill failed')
+    view = client.ok(f'/span/position/{subscription}/0')
+    require(view['position']['offset_value'] == 160 and view['pending_ranges'] == [], 'gap did not close')
+    # Legacy single-offset mode on another shard keeps the old contract.
+    legacy = push(client, intent(subscription, 1, subscription + ':legacy', 0, 40))
+    require(legacy['status'] == 200 and legacy['received']['receipt']['offset_value'] == 40
+            and legacy['received']['receipt']['range_start'] is None, 'legacy mode regressed')
+    return {'subscription': subscription, 'watermark': 160,
+            'replay_revision': replay['received']['receipt']['revision'],
+            'fill_revision': fill['received']['receipt']['revision']}
 
 
 def run(case):
@@ -16,6 +46,8 @@ def run(case):
     subscription = 'probe-' + uuid4().hex[:12]
     first = intent(subscription, 0, subscription + ':one', 0, 8)
     try:
+        if case == 'ranges':
+            return run_ranges(client, subscription)
         if case == 'reload':
             before = client.ok('/span/watch')['routing']
             after = reload_policy(client, True, quota=16, gap_ms=9)
@@ -79,7 +111,7 @@ def run(case):
 def main():
     parser = argparse.ArgumentParser(description='运行指定的线上流程核验')
     parser.add_argument('case', choices=('confirm', 'duplicate', 'conflict', 'position', 'history', 'denied',
-                                          'catchup', 'delivery', 'inventory', 'reload'))
+                                          'catchup', 'delivery', 'inventory', 'reload', 'ranges'))
     print(json.dumps(run(parser.parse_args().case), ensure_ascii=False))
 
 

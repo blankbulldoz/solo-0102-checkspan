@@ -1,5 +1,5 @@
 from . import commit, positions, receipts
-from .confirmation import Intent
+from .confirmation import read_intent
 from .errors import Rejection
 
 
@@ -8,7 +8,7 @@ class Service:
         self.route = route
 
     def submit(self, body):
-        intent = Intent.read(body)
+        intent = read_intent(body)
         with self.route.gate.request():
             state = self.route.state
             with self.route.stores.connection(state['active']) as conn:
@@ -30,6 +30,8 @@ class Service:
             with self.route.stores.connection(state['active']) as conn:
                 conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
                 position = positions.get(conn, subscription, shard)
+                pending = positions.pending_ranges(conn, subscription, shard)
                 trail = receipts.history(conn, subscription, shard, after, limit) if limit else []
-        return {'subscription': subscription, 'shard': shard, 'position': position,
+        return {'subscription': subscription, 'shard': shard,
+                'position': position, 'pending_ranges': pending,
                 'history': trail, 'served_by': state['active'], 'served_epoch': state['epoch']}

@@ -54,6 +54,14 @@
     {
       "workflow_id": "reload",
       "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe reload"
+    },
+    {
+      "workflow_id": "range_contract",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe ranges"
+    },
+    {
+      "workflow_id": "range_drill",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps range python -m drill.ranges"
     }
   ]
 }

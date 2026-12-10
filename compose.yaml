@@ -61,6 +61,13 @@ services:
     depends_on:
       gateway: {condition: service_healthy}
       mirrorworker: {condition: service_started}
+  range:
+    <<: *app
+    command: [python, -m, drill.ranges]
+    profiles: [exercise]
+    depends_on:
+      gateway: {condition: service_healthy}
+      mirrorworker: {condition: service_started}
 volumes:
   east_data:
   west_data:

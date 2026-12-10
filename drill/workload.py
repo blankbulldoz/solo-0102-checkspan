@@ -7,6 +7,11 @@ def intent(subscription, shard, request_id, expected, offset):
             'expected_revision': expected, 'offset': offset}
 
 
+def range_intent(subscription, shard, request_id, expected, range_start, range_end):
+    return {'subscription': subscription, 'shard': shard, 'request_id': request_id,
+            'expected_revision': expected, 'range_start': range_start, 'range_end': range_end}
+
+
 def push(client, data):
     code, result, clock = client.call('/span/confirm', data)
     return clock | {'sent': data, 'status': code, 'received': result}

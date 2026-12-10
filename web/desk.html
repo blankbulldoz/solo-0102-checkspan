@@ -23,7 +23,7 @@
         <h2>分区恢复位置</h2>
         <form id="lookup"><label>订阅 <input name="name" value="signal" pattern="[a-z][a-z0-9-]{0,39}" required></label><label>分区 <input name="shard" type="number" min="0" max="9999" value="0" required></label><button>查询</button></form>
         <p id="position" class="result" aria-live="polite">可先运行容器演练，或直接查询一个订阅的分区。</p>
-        <div class="scroll"><table><thead><tr><th>修订</th><th>位置</th><th>确认号</th></tr></thead><tbody id="history"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>修订</th><th>连续位置</th><th>完成范围</th><th>确认号</th></tr></thead><tbody id="history"></tbody></table></div>
       </section>
       <section class="panel settings">
         <h2>镜写参数</h2>

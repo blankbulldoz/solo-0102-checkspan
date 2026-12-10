@@ -14,6 +14,7 @@ def summarize(conn):
     counts = conn.execute('SELECT count(*) AS receipts, count(*) FILTER (WHERE mirror_due) AS queued '
                           'FROM confirmations').fetchone()
     counts['positions'] = conn.execute('SELECT count(*) AS total FROM positions').fetchone()['total']
+    counts['pending_ranges'] = conn.execute('SELECT count(*) AS total FROM shard_ranges').fetchone()['total']
     return counts
 
 
@@ -38,6 +39,11 @@ def inventory(stores, side, limit=10000):
         rows = conn.execute(f'SELECT {receipts.FIELDS} FROM confirmations ORDER BY request_id LIMIT %s',
                             (limit,)).fetchall()
         location = positions.list_positions(conn, limit)
+        fragments = conn.execute('''SELECT subscription, shard, range_start, range_end FROM shard_ranges
+                                    ORDER BY subscription, shard, range_start LIMIT %s''',
+                                 (limit,)).fetchall()
     return {'side': side, 'summary': overview, 'positions': location, 'receipts': rows,
-            'complete': len(rows) == overview['receipts'] and len(location) == overview['positions'],
+            'pending_ranges': fragments,
+            'complete': (len(rows) == overview['receipts'] and len(location) == overview['positions']
+                         and len(fragments) == overview['pending_ranges']),
             'fingerprint': digest(rows), 'sampled_us': time_ns() // 1000}

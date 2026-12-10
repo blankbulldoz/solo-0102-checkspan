@@ -71,8 +71,13 @@ lookup.onsubmit = async event => {
   const shard = lookup.elements.namedItem('shard').value;
   try {
     const data = await request(`/span/position/${encodeURIComponent(name)}/${shard}?limit=16`);
-    locate('position').textContent = `${sideName(data.served_by)} · 位置 ${data.position.offset_value} · 修订 ${data.position.revision}`;
-    rows(locate('history'), data.history.map(r => [r.revision, r.offset_value, r.request_id]), '此分区尚无确认。');
+    const pending = data.pending_ranges.length
+      ? ` · 待连通 ${data.pending_ranges.map(span => `${span[0]}–${span[1]}`).join('，')}` : '';
+    locate('position').textContent =
+      `${sideName(data.served_by)} · 连续位置 ${data.position.offset_value} · 修订 ${data.position.revision}${pending}`;
+    rows(locate('history'), data.history.map(r =>
+      [r.revision, r.offset_value, r.range_start ? `${r.range_start}–${r.range_end}` : '单值', r.request_id]),
+      '此分区尚无确认。');
   } catch (error) { locate('position').textContent = explain(error); }
 };
 refresh();

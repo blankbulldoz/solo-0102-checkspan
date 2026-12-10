@@ -18,3 +18,17 @@ def advance(conn, subscription, shard, offset, revision):
 
 def list_positions(conn, limit):
     return conn.execute('SELECT * FROM positions ORDER BY subscription, shard LIMIT %s', (limit,)).fetchall()
+
+
+def pending_ranges(conn, subscription, shard):
+    rows = conn.execute('''SELECT range_start, range_end FROM shard_ranges
+                           WHERE subscription=%s AND shard=%s ORDER BY range_start''',
+                        (subscription, shard)).fetchall()
+    return [[row['range_start'], row['range_end']] for row in rows]
+
+
+def replace_ranges(conn, subscription, shard, spans):
+    conn.execute('DELETE FROM shard_ranges WHERE subscription=%s AND shard=%s', (subscription, shard))
+    conn.executemany('''INSERT INTO shard_ranges (subscription, shard, range_start, range_end)
+                        VALUES (%s,%s,%s,%s)''',
+                     [(subscription, shard, lo, hi) for lo, hi in spans])
