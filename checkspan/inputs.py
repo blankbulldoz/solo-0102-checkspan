@@ -32,3 +32,20 @@ def route_shard(value):
     if not re.fullmatch(r'[0-9]{1,4}', value):
         raise Rejection('invalid_shard', 400)
     return shard_number(int(value))
+
+
+def shard_list(values):
+    tokens = []
+    for value in values:
+        tokens.extend(value.split(','))
+    if not 1 <= len(tokens) <= 32:
+        raise Rejection('invalid_shards', 400, maximum=32)
+    shards = []
+    for token in tokens:
+        if not re.fullmatch(r'[0-9]{1,4}', token):
+            raise Rejection('invalid_shards', 400)
+        shard = shard_number(int(token))
+        if shard in shards:
+            raise Rejection('duplicate_shard', 400, shard=shard)
+        shards.append(shard)
+    return sorted(shards)
