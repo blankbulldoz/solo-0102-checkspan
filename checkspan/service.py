@@ -13,7 +13,7 @@ class Service:
             state = self.route.state
             with self.route.stores.connection(state['active']) as conn:
                 result = commit.confirm(conn, intent, state['active'], state['epoch'])
-        return result | {'served_by': state['active'], 'served_epoch': state['epoch']}
+        return result | {'served_by': state['active'], 'served_epoch': state['epoch'], 'mode': intent.mode}
 
     def identify(self, request_id):
         with self.route.gate.request():

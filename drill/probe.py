@@ -8,7 +8,7 @@ from checkspan.exchange import Exchange
 from .client import Client
 from .control import reload_policy, wait_mirror, wait_until
 from .observations import require
-from .workload import intent, push
+from .workload import intent, push, target_intent
 
 
 def run(case):
@@ -45,6 +45,37 @@ def run(case):
             require([row['received']['error'] for row in outcomes] ==
                     ['request_identity_conflict', 'revision_conflict', 'offset_not_forward'], 'wrong conflict semantics')
             return outcomes
+        if case == 'target':
+            # A target above the position must advance under the conditional guard;
+            # a later caller whose target is already met gets a verifiable satisfied
+            # result without inventing a new revision.
+            position = client.ok(f'/span/position/{subscription}/0')['position']
+            require(position == {'offset_value': 8, 'revision': 1}, 'probe seed did not advance')
+            elevated = push(client, target_intent(subscription, 0, subscription + ':t3', 1, 14))
+            require(elevated['status'] == 200 and elevated['received']['advanced'] and
+                    elevated['received']['receipt']['offset_value'] == 14,
+                    'unmet target failed to advance')
+            low = push(client, target_intent(subscription, 0, subscription + ':t2', 9, 5))
+            require(low['status'] == 200 and low['received']['satisfied'] and not low['received']['duplicate'],
+                    'already-met target was not satisfied')
+            require(low['received']['position']['revision'] == 2, 'satisfied target invented a revision')
+            low_position = client.ok(f'/span/position/{subscription}/0')['position']
+            require(low_position == {'offset_value': 14, 'revision': 2}, 'satisfied target changed the position')
+            # A stale caller whose target is still ahead keeps the revision guard.
+            stale = push(client, target_intent(subscription, 0, subscription + ':t4', 1, 20))
+            require(stale['status'] == 409 and stale['received']['error'] == 'revision_conflict',
+                    'stale target overwrote a later revision')
+            require(client.ok(f'/span/position/{subscription}/0')['position']['offset_value'] == 14,
+                    'stale target moved the position')
+            replay = push(client, target_intent(subscription, 0, subscription + ':t2', 10_000, 5))
+            require(replay['status'] == 200 and replay['received']['duplicate'] and
+                    replay['received']['satisfied'] and replay['received']['receipt'] == low['received']['receipt'],
+                    'satisfied identity was not replayable')
+            reuse = push(client, target_intent(subscription, 0, subscription + ':t2', 9, 6))
+            require(reuse['status'] == 409 and reuse['received']['error'] == 'request_identity_conflict',
+                    'satisfied identity accepted a new target')
+            return {'elevated': elevated, 'satisfied': low, 'stale': stale,
+                    'replay': replay, 'reuse': reuse, 'position': low_position}
         if case == 'position' or case == 'history':
             second = push(client, intent(subscription, 0, subscription + ':two', 1, 12))
             require(second['status'] == 200, 'second commit failed')
@@ -78,8 +109,8 @@ def run(case):
 
 def main():
     parser = argparse.ArgumentParser(description='运行指定的线上流程核验')
-    parser.add_argument('case', choices=('confirm', 'duplicate', 'conflict', 'position', 'history', 'denied',
-                                          'catchup', 'delivery', 'inventory', 'reload'))
+    parser.add_argument('case', choices=('confirm', 'duplicate', 'conflict', 'target', 'position', 'history',
+                                          'denied', 'catchup', 'delivery', 'inventory', 'reload'))
     print(json.dumps(run(parser.parse_args().case), ensure_ascii=False))
 
 

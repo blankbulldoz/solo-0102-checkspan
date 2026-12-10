@@ -52,6 +52,10 @@
       "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.run"
     },
     {
+      "workflow_id": "target",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.targets"
+    },
+    {
       "workflow_id": "reload",
       "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe reload"
     }

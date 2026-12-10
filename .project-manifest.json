@@ -236,6 +236,25 @@
       "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe position"
     },
     {
+      "id": "target",
+      "name": "按目标判定确认",
+      "module_ids": [
+        "protocol",
+        "confirmation",
+        "storage",
+        "routing",
+        "mirror_apply"
+      ],
+      "entry": "POST /span/confirm",
+      "steps": [
+        "接收带 mode:target 的 POST /span/confirm",
+        "位置已达目标时返回可核对的已满足结果且不新增修订；仍低于目标时保留条件确认保护"
+      ],
+      "success": "达标调用得到稳定已满足结果，未达标调用保留修订保护且不覆盖更晚位置",
+      "failure": "迟到调用覆盖更晚位置，或达标调用被迫重读重试",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.targets"
+    },
+    {
       "id": "history",
       "name": "按修订查历次确认",
       "module_ids": [
