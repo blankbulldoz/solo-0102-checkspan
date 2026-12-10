@@ -1,0 +1,68 @@
+x-postgres: &postgres
+  image: postgres:17-bookworm
+  environment:
+    POSTGRES_DB: checkspan
+    POSTGRES_USER: span
+    POSTGRES_PASSWORD: span-local
+  healthcheck:
+    test: [CMD-SHELL, 'pg_isready -U span -d checkspan']
+    interval: 1s
+    timeout: 2s
+    retries: 30
+x-app: &app
+  image: checkspan:local
+  init: true
+  environment:
+    SPAN_EAST: postgresql://span:span-local@east/checkspan?connect_timeout=1
+    SPAN_WEST: postgresql://span:span-local@west/checkspan?connect_timeout=1
+    SPAN_BROKER: redis://exchange:6379/0
+    SPAN_BOARD: /control/board.db
+    SPAN_URL: http://gateway:8080
+services:
+  east:
+    <<: *postgres
+    volumes: [east_data:/var/lib/postgresql/data]
+  west:
+    <<: *postgres
+    volumes: [west_data:/var/lib/postgresql/data]
+  exchange:
+    image: redis:7.4-bookworm
+    command: [redis-server, --appendonly, 'yes', --appendfsync, always]
+    volumes: [exchange_data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+  gateway:
+    <<: *app
+    build: .
+    depends_on:
+      east: {condition: service_healthy}
+      west: {condition: service_healthy}
+    ports: ['127.0.0.1:${SPAN_PORT:-8102}:8080']
+    volumes: [control_data:/control]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  mirrorworker:
+    <<: *app
+    command: [python, -m, checkspan.mirrorworker]
+    depends_on:
+      gateway: {condition: service_healthy}
+      exchange: {condition: service_healthy}
+    volumes: [control_data:/control:ro]
+  load:
+    <<: *app
+    command: [python, -m, drill.run]
+    profiles: [exercise]
+    depends_on:
+      gateway: {condition: service_healthy}
+      mirrorworker: {condition: service_started}
+volumes:
+  east_data:
+  west_data:
+  exchange_data:
+  control_data:

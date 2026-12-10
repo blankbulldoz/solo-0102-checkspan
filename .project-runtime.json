@@ -1,0 +1,59 @@
+{
+  "language": "HTML + Python",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js",
+    ".sql"
+  ],
+  "testing": "deferred",
+  "build_command": "python3 -m compileall -q checkspan drill && docker compose -p checkspan102 config --quiet && docker compose -p checkspan102 up -d --wait gateway mirrorworker",
+  "workflow_checks": [
+    {
+      "workflow_id": "confirm",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe confirm"
+    },
+    {
+      "workflow_id": "duplicate",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe duplicate"
+    },
+    {
+      "workflow_id": "conflict",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe conflict"
+    },
+    {
+      "workflow_id": "position",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe position"
+    },
+    {
+      "workflow_id": "history",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe history"
+    },
+    {
+      "workflow_id": "catchup",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe catchup"
+    },
+    {
+      "workflow_id": "mirror_apply",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe delivery"
+    },
+    {
+      "workflow_id": "inventory",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe inventory"
+    },
+    {
+      "workflow_id": "denied",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe denied"
+    },
+    {
+      "workflow_id": "cutover",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.run"
+    },
+    {
+      "workflow_id": "reload",
+      "command": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe reload"
+    }
+  ]
+}

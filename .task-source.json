@@ -1,0 +1,966 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "系统与存储",
+  "project_subdirection": "多容器真并发在线切流",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "质量保障",
+    "技术讨论",
+    "问题排查与诊断",
+    "部署运维",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "确认、历史和双库事务提供仓库内扩展点。",
+      "source_anchors": [
+        "checkspan/commit.py",
+        "checkspan/positions.py",
+        "checkspan/receipts.py",
+        "checkspan/replica.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "已核验的业务冲突属于公开契约；没有已证实且适合出题的缺陷。",
+      "source_anchors": [
+        "checkspan/confirmation.py",
+        "checkspan/switch.py"
+      ]
+    },
+    "代码重构": {
+      "status": "unsupported",
+      "reason": "当前版本职责分开；未核实有独立交付价值的重构目标。",
+      "source_anchors": [
+        "checkspan/commit.py",
+        "checkspan/replica.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "确认冲突、镜写排队和接任命令已有可观测行为。",
+      "source_anchors": [
+        "checkspan/confirmation.py",
+        "checkspan/mirrorworker.py",
+        "checkspan/switch.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "目前已有明确运行依赖，未验证一个必要的兼容迁移目标。",
+      "source_anchors": [
+        "checkspan/stores.py",
+        "checkspan/exchange.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "独立生产入口和持久回执使故障与错判可观测。",
+      "source_anchors": [
+        "checkspan/commit.py",
+        "checkspan/replica.py",
+        "checkspan/inspect.py"
+      ]
+    },
+    "项目维护": {
+      "status": "unsupported",
+      "reason": "操作入口与流程已记录，未验证区别于诊断与证据处理的独立维护交付。",
+      "source_anchors": [
+        "checkspan/inspect.py",
+        "checkspan/switch.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "候选侧接任预算可讨论，本轮共享分析位留给可复现的消息停滞诊断。",
+      "source_anchors": [
+        "checkspan/gate.py",
+        "checkspan/switch.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "supported",
+      "reason": "队列停滞可用现场日志、两边账项及客户端写入联合复现。",
+      "source_anchors": [
+        "checkspan/mirrorworker.py",
+        "checkspan/exchange.py",
+        "checkspan/inspect.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "有独立服务和持久卷，适合未来演练。此次优先核配客户端证据与存储核验。",
+      "source_anchors": [
+        "checkspan/stores.py",
+        "checkspan/mirrorworker.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "客户端逐请求证据、两侧确认和控制事件可以独立交接。",
+      "source_anchors": [
+        "checkspan/inspect.py",
+        "checkspan/board.py",
+        "checkspan/receipts.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {
+      "功能开发": 4,
+      "功能优化": 3,
+      "质量保障": 1,
+      "问题排查与诊断": 1,
+      "泛Agent需求": 1
+    },
+    "minimum_anchors": {
+      "功能开发": 4,
+      "功能优化": 3,
+      "质量保障": 1,
+      "问题排查与诊断": 1,
+      "泛Agent需求": 1
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "subscription",
+      "label": "订阅",
+      "relations": [
+        "shard.belongs_to.subscription"
+      ],
+      "invariants": [
+        "名称及分区一起决定逻辑键"
+      ]
+    },
+    {
+      "id": "shard",
+      "label": "分区",
+      "relations": [
+        "position.belongs_to.shard"
+      ],
+      "invariants": [
+        "分区号 0 到 9999"
+      ]
+    },
+    {
+      "id": "position",
+      "label": "恢复位置",
+      "relations": [
+        "position.advanced_by.receipt"
+      ],
+      "invariants": [
+        "只在正确前置修订且目标更大时推进"
+      ]
+    },
+    {
+      "id": "intent",
+      "label": "确认意图",
+      "relations": [
+        "intent.resolves_to.receipt"
+      ],
+      "invariants": [
+        "请求身份与正文语义匹配"
+      ]
+    },
+    {
+      "id": "receipt",
+      "label": "持久确认",
+      "relations": [
+        "receipt.causes.mirror_due"
+      ],
+      "invariants": [
+        "原始权威侧和纪元可追溯"
+      ]
+    },
+    {
+      "id": "message",
+      "label": "传送记录",
+      "relations": [
+        "message.carries.receipt"
+      ],
+      "invariants": [
+        "候选已持久化后才确认"
+      ]
+    },
+    {
+      "id": "authority",
+      "label": "权威侧",
+      "relations": [
+        "authority.stored_in.epoch"
+      ],
+      "invariants": [
+        "权威态任一时刻仅一侧"
+      ]
+    },
+    {
+      "id": "epoch",
+      "label": "接替纪元",
+      "relations": [
+        "epoch.qualifies.receipt"
+      ],
+      "invariants": [
+        "成功接替才递增"
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "镜写配置",
+      "relations": [
+        "settings.configures.message"
+      ],
+      "invariants": [
+        "旧配置版本不能覆盖当前配置"
+      ]
+    },
+    {
+      "id": "movement",
+      "label": "操作记录",
+      "relations": [
+        "movement.describes.epoch"
+      ],
+      "invariants": [
+        "生效控制持久可见"
+      ]
+    },
+    {
+      "id": "inventory",
+      "label": "侧库核验",
+      "relations": [
+        "inventory.observes.position"
+      ],
+      "invariants": [
+        "单侧快照一致且标识截断"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "position",
+      "states": [
+        "virtual",
+        "confirmed"
+      ],
+      "transitions": [
+        "virtual->confirmed",
+        "confirmed->confirmed"
+      ],
+      "invariants": [
+        "修订只在有效新确认时增加"
+      ]
+    },
+    {
+      "subject": "receipt",
+      "states": [
+        "absent",
+        "mirror_due",
+        "settled"
+      ],
+      "transitions": [
+        "absent->mirror_due",
+        "mirror_due->settled"
+      ],
+      "invariants": [
+        "原回执不变化"
+      ]
+    },
+    {
+      "subject": "message",
+      "states": [
+        "published",
+        "pending",
+        "acknowledged"
+      ],
+      "transitions": [
+        "published->pending",
+        "pending->pending",
+        "pending->acknowledged"
+      ],
+      "invariants": [
+        "应用成功后确认"
+      ]
+    },
+    {
+      "subject": "authority",
+      "states": [
+        "east",
+        "west"
+      ],
+      "transitions": [
+        "east->west",
+        "west->east"
+      ],
+      "invariants": [
+        "待办清空且请求已退出才转移"
+      ]
+    },
+    {
+      "subject": "settings",
+      "states": [
+        "paused",
+        "enabled"
+      ],
+      "transitions": [
+        "paused->enabled",
+        "enabled->paused",
+        "enabled->enabled"
+      ],
+      "invariants": [
+        "配置代次独立于纪元"
+      ]
+    },
+    {
+      "subject": "intent",
+      "states": [
+        "unseen",
+        "recorded",
+        "replayed"
+      ],
+      "transitions": [
+        "unseen->recorded",
+        "recorded->replayed",
+        "replayed->replayed"
+      ],
+      "invariants": [
+        "已经确认的身份不能改正文"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "组内分区原子确认",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "客户端清点失联请求的后续动作",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "按目标语义处理条件冲突",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "代际授权回拨",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "多分区持续追读",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "结合热订阅需求安排镜写",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "单批故障的可恢复集验收",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "可独立复算的区间差异证据",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "限期候场切流",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "跨纪元外部交接证据",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "限制有效期的模式调整",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "双故障现场证据定位",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "乱序处理的无洞推进",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "受限证据交接或覆盖声明",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "时间不确定场景动作归属",
+      "occupied_by": [],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "anchor-01",
+      "anchor": "checkspan/commit.py::confirm",
+      "entry": "POST /span/confirm",
+      "distinct_outcome": "组内分区原子确认",
+      "mechanism": "batch_transaction"
+    },
+    {
+      "id": "anchor-02",
+      "anchor": "checkspan/confirmation.py::require_match",
+      "entry": "POST /span/confirm",
+      "distinct_outcome": "客户端清点失联请求的后续动作",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "anchor-03",
+      "anchor": "checkspan/confirmation.py::advance",
+      "entry": "POST /span/confirm",
+      "distinct_outcome": "按目标语义处理条件冲突",
+      "mechanism": "concurrency"
+    },
+    {
+      "id": "anchor-04",
+      "anchor": "checkspan/service.py::partition",
+      "entry": "GET /span/position/{subscription}/{shard}",
+      "distinct_outcome": "代际授权回拨",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "anchor-05",
+      "anchor": "checkspan/receipts.py::history",
+      "entry": "GET /span/position/{subscription}/{shard}?after=1&limit=2",
+      "distinct_outcome": "多分区持续追读",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "anchor-06",
+      "anchor": "checkspan/outbox.py::queued",
+      "entry": "POST /span/reload",
+      "distinct_outcome": "结合热订阅需求安排镜写",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "anchor-07",
+      "anchor": "checkspan/replica.py::apply",
+      "entry": "Redis Stream checkspan:mirror:v1",
+      "distinct_outcome": "单批故障的可恢复集验收",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "anchor-08",
+      "anchor": "checkspan/inspect.py::inventory",
+      "entry": "GET /span/inventory/{side}",
+      "distinct_outcome": "可独立复算的区间差异证据",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "anchor-09",
+      "anchor": "checkspan/switch.py::promote",
+      "entry": "POST /span/promote",
+      "distinct_outcome": "限期候场切流",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "anchor-10",
+      "anchor": "checkspan/gate.py::fence",
+      "entry": "POST /span/promote",
+      "distinct_outcome": "跨纪元外部交接证据",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "anchor-11",
+      "anchor": "checkspan/switch.py::reload",
+      "entry": "POST /span/reload",
+      "distinct_outcome": "限制有效期的模式调整",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "anchor-12",
+      "anchor": "checkspan/mirrorworker.py::round_trip",
+      "entry": "POST /span/reload",
+      "distinct_outcome": "双故障现场证据定位",
+      "mechanism": "error_propagation"
+    },
+    {
+      "id": "anchor-13",
+      "anchor": "checkspan/positions.py::advance",
+      "entry": "GET /span/position/{subscription}/{shard}",
+      "distinct_outcome": "乱序处理的无洞推进",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "anchor-14",
+      "anchor": "checkspan/fingerprint.py::digest",
+      "entry": "GET /span/inventory/{side}",
+      "distinct_outcome": "受限证据交接或覆盖声明",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "anchor-15",
+      "anchor": "checkspan/board.py::events",
+      "entry": "POST /span/reload",
+      "distinct_outcome": "时间不确定场景动作归属",
+      "mechanism": "time_semantics"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "confirm",
+      "description": "首次有效提交增加一个修订并返回确认。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "拒绝后位置不变"
+    },
+    {
+      "workflow_id": "duplicate",
+      "description": "返回原回执并明确重复。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "同身份异文获得冲突"
+    },
+    {
+      "workflow_id": "conflict",
+      "description": "旧修订与回拨各得到明确业务拒绝。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "新请求误覆盖较新位置"
+    },
+    {
+      "workflow_id": "position",
+      "description": "返回本纪元的权威位置。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "不存在的分区获得初始位置"
+    },
+    {
+      "workflow_id": "history",
+      "description": "取得排他边界后的有序历史。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "下一页混入边界之前的确认"
+    },
+    {
+      "workflow_id": "catchup",
+      "description": "历史待办送达候选库并清零。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "消息不可达时待办留存"
+    },
+    {
+      "workflow_id": "mirror_apply",
+      "description": "重复消息确认且位置和原回执不变。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "内容或修订不符时保持待处理"
+    },
+    {
+      "workflow_id": "inventory",
+      "description": "双侧追平后的确认与位置一致。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "截断输出标识不完整"
+    },
+    {
+      "workflow_id": "denied",
+      "description": "候选未追平时请求被拒且纪元保持。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "候选未追平却获准接任"
+    },
+    {
+      "workflow_id": "cutover",
+      "description": "两侧相继接管，读写请求与切流重叠。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "确认丢失、重复生效或非预期失败"
+    },
+    {
+      "workflow_id": "reload",
+      "description": "原地调整批量和间隔并递增配置版本。入口同时接收独立客户端或控制请求。",
+      "observable_failure": "旧配置请求覆盖新值"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "anchor-01-1",
+      "task_type": "功能开发",
+      "capability_family": "组内分区原子确认",
+      "subject": "intent",
+      "state": "虚拟位置",
+      "invariant": "首个提交把 0 推到正值",
+      "observable": "客户端确认与身份回查",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "checkspan/commit.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/commit.py"
+        ],
+        "functions": [
+          "confirm"
+        ]
+      },
+      "extension_seam_id": "anchor-01"
+    },
+    {
+      "id": "anchor-02-1",
+      "task_type": "泛Agent需求",
+      "capability_family": "客户端清点失联请求的后续动作",
+      "subject": "receipt",
+      "state": "原提交已有更新",
+      "invariant": "旧正文须返回原始确认",
+      "observable": "跨库重放原确认",
+      "primary_mechanism": "idempotency",
+      "source_anchors": [
+        "checkspan/confirmation.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/confirmation.py"
+        ],
+        "functions": [
+          "require_match"
+        ]
+      },
+      "workflow_ids": [
+        "duplicate"
+      ]
+    },
+    {
+      "id": "anchor-03-1",
+      "task_type": "功能优化",
+      "capability_family": "按目标语义处理条件冲突",
+      "subject": "position",
+      "state": "已有竞争推进",
+      "invariant": "错误修订不可直接覆盖更新",
+      "observable": "区分已达目标与待推进",
+      "primary_mechanism": "concurrency",
+      "source_anchors": [
+        "checkspan/confirmation.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/confirmation.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "workflow_ids": [
+        "conflict"
+      ]
+    },
+    {
+      "id": "anchor-04-1",
+      "task_type": "功能开发",
+      "capability_family": "代际授权回拨",
+      "subject": "position",
+      "state": "跨纪元读取",
+      "invariant": "权威视图不能回退",
+      "observable": "一次查询返回读库与位置",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "checkspan/service.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/service.py"
+        ],
+        "functions": [
+          "partition"
+        ]
+      },
+      "extension_seam_id": "anchor-04"
+    },
+    {
+      "id": "anchor-05-1",
+      "task_type": "功能开发",
+      "capability_family": "多分区持续追读",
+      "subject": "shard",
+      "state": "历史仍在延伸",
+      "invariant": "排他边界后按修订排列",
+      "observable": "相同修订只现一次",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "checkspan/receipts.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/receipts.py"
+        ],
+        "functions": [
+          "history"
+        ]
+      },
+      "extension_seam_id": "anchor-05"
+    },
+    {
+      "id": "anchor-06-1",
+      "task_type": "功能优化",
+      "capability_family": "结合热订阅需求安排镜写",
+      "subject": "receipt",
+      "state": "历史积压与新确认叠加",
+      "invariant": "暂停发送时权威继续持久化",
+      "observable": "欠账恢复后清空",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "checkspan/outbox.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/outbox.py"
+        ],
+        "functions": [
+          "queued"
+        ]
+      },
+      "workflow_ids": [
+        "catchup"
+      ]
+    },
+    {
+      "id": "anchor-07-1",
+      "task_type": "质量保障",
+      "capability_family": "单批故障的可恢复集验收",
+      "subject": "message",
+      "state": "候选已落地未确认",
+      "invariant": "重复递送不得推进位置两次",
+      "observable": "单侧确认与分区修订同在",
+      "primary_mechanism": "idempotency",
+      "source_anchors": [
+        "checkspan/replica.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/replica.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "workflow_ids": [
+        "mirror_apply"
+      ]
+    },
+    {
+      "id": "anchor-08-1",
+      "task_type": "质量保障",
+      "capability_family": "可独立复算的区间差异证据",
+      "subject": "inventory",
+      "state": "繁忙双侧采样",
+      "invariant": "不同采样时刻差额不能直接定责",
+      "observable": "侧库时间和摘要可查询",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "checkspan/inspect.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/inspect.py"
+        ],
+        "functions": [
+          "inventory"
+        ]
+      },
+      "workflow_ids": [
+        "inventory"
+      ]
+    },
+    {
+      "id": "anchor-09-1",
+      "task_type": "功能优化",
+      "capability_family": "限期候场切流",
+      "subject": "authority",
+      "state": "候选落后",
+      "invariant": "不完整候选不得接任",
+      "observable": "拒绝时纪元不变",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "checkspan/switch.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/switch.py"
+        ],
+        "functions": [
+          "promote"
+        ]
+      },
+      "workflow_ids": [
+        "denied"
+      ]
+    },
+    {
+      "id": "anchor-09-2",
+      "task_type": "技术讨论",
+      "capability_family": "限期候场切流",
+      "subject": "authority",
+      "state": "候选落后",
+      "invariant": "不完整候选不得接任",
+      "observable": "拒绝时纪元不变",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "checkspan/switch.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/switch.py"
+        ],
+        "functions": [
+          "promote"
+        ]
+      },
+      "workflow_ids": [
+        "denied"
+      ]
+    },
+    {
+      "id": "anchor-10-1",
+      "task_type": "部署运维",
+      "capability_family": "跨纪元外部交接证据",
+      "subject": "epoch",
+      "state": "正切与回切中",
+      "invariant": "只有一个接单纪元可前进",
+      "observable": "压测两侧接力确认",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "checkspan/gate.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/gate.py"
+        ],
+        "functions": [
+          "fence"
+        ]
+      },
+      "workflow_ids": [
+        "cutover"
+      ]
+    },
+    {
+      "id": "anchor-11-1",
+      "task_type": "功能优化",
+      "capability_family": "限制有效期的模式调整",
+      "subject": "settings",
+      "state": "配置代次更新",
+      "invariant": "运行中仅更新配置版本",
+      "observable": "旧页面请求拒绝",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "checkspan/switch.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/switch.py"
+        ],
+        "functions": [
+          "reload"
+        ]
+      },
+      "workflow_ids": [
+        "reload"
+      ]
+    },
+    {
+      "id": "anchor-12-1",
+      "task_type": "问题排查与诊断",
+      "capability_family": "双故障现场证据定位",
+      "subject": "message",
+      "state": "传送中断",
+      "invariant": "欠账确认保留在权威持久集合",
+      "observable": "进度与消息可用性要单独解释",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "checkspan/mirrorworker.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/mirrorworker.py"
+        ],
+        "functions": [
+          "round_trip"
+        ]
+      },
+      "workflow_ids": [
+        "catchup"
+      ]
+    },
+    {
+      "id": "anchor-13-1",
+      "task_type": "功能开发",
+      "capability_family": "乱序处理的无洞推进",
+      "subject": "shard",
+      "state": "处理完成有洞",
+      "invariant": "位置对消费者表示恢复边界",
+      "observable": "同位置与确认历史对应",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "checkspan/positions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/positions.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "anchor-13"
+    },
+    {
+      "id": "anchor-14-1",
+      "task_type": "泛Agent需求",
+      "capability_family": "受限证据交接或覆盖声明",
+      "subject": "inventory",
+      "state": "输出接近行数上限",
+      "invariant": "部分结果不能解读为完整",
+      "observable": "完整标志独立于摘要",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "checkspan/fingerprint.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/fingerprint.py"
+        ],
+        "functions": [
+          "digest"
+        ]
+      },
+      "workflow_ids": [
+        "inventory"
+      ]
+    },
+    {
+      "id": "anchor-15-1",
+      "task_type": "泛Agent需求",
+      "capability_family": "时间不确定场景动作归属",
+      "subject": "movement",
+      "state": "控制与前台交叠",
+      "invariant": "配置改动发生在可观测时间窗",
+      "observable": "客户端匹配操作前后区间",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "checkspan/board.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "checkspan/board.py"
+        ],
+        "functions": [
+          "events"
+        ]
+      },
+      "workflow_ids": [
+        "reload"
+      ]
+    }
+  ]
+}

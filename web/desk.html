@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>续标 · 消费位置接替台</title>
+  <link rel="stylesheet" href="/desk.css">
+  <script type="module" src="/desk.js"></script>
+</head>
+<body>
+  <header class="top"><div class="brand"><span class="mark" aria-hidden="true">↳</span> 续标</div><span id="connection" role="status">正在连接</span></header>
+  <main>
+    <header class="intro"><h1>消费位置接替台</h1><p>核对待镜写确认，在线移交分区恢复位置的读写权。</p></header>
+    <section class="rail" aria-label="持久库与接替">
+      <article id="east" class="store"></article>
+      <div class="bridge"><span id="bridge-arrow" aria-hidden="true">⇄</span><b id="mirror">等待状态</b><small id="exchange"></small></div>
+      <article id="west" class="store"></article>
+      <footer class="rail-foot"><span id="epoch"></span><button id="move" type="button" disabled>移交读写权</button></footer>
+    </section>
+    <p id="notice" class="notice" aria-live="polite"></p>
+    <div class="workspace">
+      <section class="panel query">
+        <h2>分区恢复位置</h2>
+        <form id="lookup"><label>订阅 <input name="name" value="signal" pattern="[a-z][a-z0-9-]{0,39}" required></label><label>分区 <input name="shard" type="number" min="0" max="9999" value="0" required></label><button>查询</button></form>
+        <p id="position" class="result" aria-live="polite">可先运行容器演练，或直接查询一个订阅的分区。</p>
+        <div class="scroll"><table><thead><tr><th>修订</th><th>位置</th><th>确认号</th></tr></thead><tbody id="history"></tbody></table></div>
+      </section>
+      <section class="panel settings">
+        <h2>镜写参数</h2>
+        <form id="settings"><label class="toggle"><input type="checkbox" name="enabled">继续发送待镜写确认</label><label>单批上限 <input name="quota" type="number" min="1" max="128" required></label><label>批间间隔（毫秒） <input name="gap_ms" type="number" min="0" max="500" required></label><button disabled>热重载</button></form>
+      </section>
+    </div>
+    <section class="panel journal"><header><h2>控制记录</h2><button id="refresh" type="button" class="secondary">刷新</button></header><div class="scroll"><table><thead><tr><th>时间</th><th>动作</th><th>权威库</th><th>纪元</th><th>配置版本</th></tr></thead><tbody id="events"></tbody></table></div></section>
+  </main>
+</body>
+</html>

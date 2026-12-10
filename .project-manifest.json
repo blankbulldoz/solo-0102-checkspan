@@ -1,0 +1,386 @@
+{
+  "name": "续标 Checkspan",
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "protocol",
+      "name": "协议",
+      "responsibility": "校验请求，公开身份、分区和控制操作",
+      "paths": [
+        "checkspan/api.py",
+        "checkspan/httpwire.py",
+        "checkspan/inputs.py",
+        "checkspan/errors.py"
+      ],
+      "consumers": [
+        "confirm",
+        "duplicate",
+        "conflict",
+        "position",
+        "history",
+        "catchup",
+        "inventory",
+        "denied",
+        "cutover",
+        "reload"
+      ]
+    },
+    {
+      "id": "confirmation",
+      "name": "确认",
+      "responsibility": "识别身份重复与条件推进",
+      "paths": [
+        "checkspan/confirmation.py",
+        "checkspan/commit.py",
+        "checkspan/service.py"
+      ],
+      "consumers": [
+        "confirm",
+        "duplicate",
+        "conflict",
+        "position",
+        "history",
+        "cutover"
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "持久化",
+      "responsibility": "独立库会话、位置行与确认事务",
+      "paths": [
+        "checkspan/stores.py",
+        "checkspan/positions.py",
+        "checkspan/receipts.py",
+        "checkspan/config.py"
+      ],
+      "consumers": [
+        "confirm",
+        "duplicate",
+        "conflict",
+        "position",
+        "history",
+        "catchup",
+        "mirror_apply",
+        "inventory",
+        "denied",
+        "cutover"
+      ]
+    },
+    {
+      "id": "mirror_apply",
+      "name": "镜写",
+      "responsibility": "出列、消息流及候选库应用",
+      "paths": [
+        "checkspan/outbox.py",
+        "checkspan/replica.py",
+        "checkspan/mirrorworker.py",
+        "checkspan/exchange.py"
+      ],
+      "consumers": [
+        "catchup",
+        "mirror_apply",
+        "denied",
+        "cutover",
+        "reload"
+      ]
+    },
+    {
+      "id": "routing",
+      "name": "读写权",
+      "responsibility": "权威侧、纪元及在途请求栅栏",
+      "paths": [
+        "checkspan/switch.py",
+        "checkspan/gate.py"
+      ],
+      "consumers": [
+        "confirm",
+        "duplicate",
+        "conflict",
+        "position",
+        "history",
+        "catchup",
+        "denied",
+        "cutover",
+        "reload"
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "控制簿",
+      "responsibility": "持久设置代次、控制历史",
+      "paths": [
+        "checkspan/board.py"
+      ],
+      "consumers": [
+        "catchup",
+        "cutover",
+        "reload"
+      ]
+    },
+    {
+      "id": "inspection",
+      "name": "核验",
+      "responsibility": "同侧一致读视图与规范指纹",
+      "paths": [
+        "checkspan/inspect.py",
+        "checkspan/fingerprint.py"
+      ],
+      "consumers": [
+        "mirror_apply",
+        "inventory"
+      ]
+    },
+    {
+      "id": "client",
+      "name": "在线演练",
+      "responsibility": "记录请求原文、时序、回执和现场条件",
+      "paths": [
+        "drill/run.py",
+        "drill/rehearsal.py",
+        "drill/probe.py",
+        "drill/workload.py"
+      ],
+      "consumers": [
+        "mirror_apply",
+        "inventory",
+        "cutover"
+      ]
+    },
+    {
+      "id": "desk",
+      "name": "值班台",
+      "responsibility": "展示双边状态并触发控制命令",
+      "paths": [
+        "web/desk.html",
+        "web/desk.js",
+        "web/panels.js"
+      ],
+      "consumers": [
+        "inventory",
+        "reload",
+        "cutover"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "confirm",
+      "name": "提交恢复位置",
+      "module_ids": [
+        "protocol",
+        "confirmation",
+        "storage",
+        "routing"
+      ],
+      "entry": "POST /span/confirm",
+      "steps": [
+        "接收 POST /span/confirm",
+        "首次有效提交增加一个修订并返回确认"
+      ],
+      "success": "首次有效提交增加一个修订并返回确认",
+      "failure": "拒绝后位置不变",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe confirm"
+    },
+    {
+      "id": "duplicate",
+      "name": "重投原确认",
+      "module_ids": [
+        "protocol",
+        "confirmation",
+        "storage",
+        "routing"
+      ],
+      "entry": "POST /span/confirm",
+      "steps": [
+        "接收 POST /span/confirm",
+        "返回原回执并明确重复"
+      ],
+      "success": "返回原回执并明确重复",
+      "failure": "同身份异文获得冲突",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe duplicate"
+    },
+    {
+      "id": "conflict",
+      "name": "拒绝无效推进",
+      "module_ids": [
+        "protocol",
+        "confirmation",
+        "storage",
+        "routing"
+      ],
+      "entry": "POST /span/confirm",
+      "steps": [
+        "接收 POST /span/confirm",
+        "旧修订与回拨各得到明确业务拒绝"
+      ],
+      "success": "旧修订与回拨各得到明确业务拒绝",
+      "failure": "新请求误覆盖较新位置",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe conflict"
+    },
+    {
+      "id": "position",
+      "name": "读取权威位置",
+      "module_ids": [
+        "protocol",
+        "confirmation",
+        "storage",
+        "routing"
+      ],
+      "entry": "GET /span/position/{subscription}/{shard}",
+      "steps": [
+        "接收 GET /span/position/{subscription}/{shard}",
+        "返回本纪元的权威位置"
+      ],
+      "success": "返回本纪元的权威位置",
+      "failure": "不存在的分区获得初始位置",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe position"
+    },
+    {
+      "id": "history",
+      "name": "按修订查历次确认",
+      "module_ids": [
+        "protocol",
+        "confirmation",
+        "storage",
+        "routing"
+      ],
+      "entry": "GET /span/position/{subscription}/{shard}?after=1&limit=2",
+      "steps": [
+        "接收 GET /span/position/{subscription}/{shard}?after=1&limit=2",
+        "取得排他边界后的有序历史"
+      ],
+      "success": "取得排他边界后的有序历史",
+      "failure": "下一页混入边界之前的确认",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe history"
+    },
+    {
+      "id": "catchup",
+      "name": "从历史欠账进入镜写",
+      "module_ids": [
+        "protocol",
+        "storage",
+        "mirror_apply",
+        "settings",
+        "routing"
+      ],
+      "entry": "POST /span/reload",
+      "steps": [
+        "接收 POST /span/reload",
+        "历史待办送达候选库并清零"
+      ],
+      "success": "历史待办送达候选库并清零",
+      "failure": "消息不可达时待办留存",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe catchup"
+    },
+    {
+      "id": "mirror_apply",
+      "name": "消费重复镜写消息",
+      "module_ids": [
+        "client",
+        "mirror_apply",
+        "storage",
+        "inspection"
+      ],
+      "entry": "Redis Stream checkspan:mirror:v1",
+      "steps": [
+        "接收 Redis Stream checkspan:mirror:v1",
+        "重复消息确认且位置和原回执不变"
+      ],
+      "success": "重复消息确认且位置和原回执不变",
+      "failure": "内容或修订不符时保持待处理",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe delivery"
+    },
+    {
+      "id": "inventory",
+      "name": "核验两库确认与位置",
+      "module_ids": [
+        "protocol",
+        "inspection",
+        "storage",
+        "client"
+      ],
+      "entry": "GET /span/inventory/{side}",
+      "steps": [
+        "接收 GET /span/inventory/{side}",
+        "双侧追平后的确认与位置一致"
+      ],
+      "success": "双侧追平后的确认与位置一致",
+      "failure": "截断输出标识不完整",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe inventory"
+    },
+    {
+      "id": "denied",
+      "name": "欠账时拒绝移交",
+      "module_ids": [
+        "protocol",
+        "routing",
+        "storage",
+        "mirror_apply"
+      ],
+      "entry": "POST /span/promote",
+      "steps": [
+        "接收 POST /span/promote",
+        "候选未追平时请求被拒且纪元保持"
+      ],
+      "success": "候选未追平时请求被拒且纪元保持",
+      "failure": "候选未追平却获准接任",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe denied"
+    },
+    {
+      "id": "cutover",
+      "name": "并发切换与回切",
+      "module_ids": [
+        "client",
+        "protocol",
+        "routing",
+        "storage",
+        "mirror_apply",
+        "settings",
+        "confirmation"
+      ],
+      "entry": "POST /span/promote",
+      "steps": [
+        "接收 POST /span/promote",
+        "两侧相继接管，读写请求与切流重叠"
+      ],
+      "success": "两侧相继接管，读写请求与切流重叠",
+      "failure": "确认丢失、重复生效或非预期失败",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.run"
+    },
+    {
+      "id": "reload",
+      "name": "热重载与代次检查",
+      "module_ids": [
+        "protocol",
+        "routing",
+        "settings",
+        "mirror_apply"
+      ],
+      "entry": "POST /span/reload",
+      "steps": [
+        "接收 POST /span/reload",
+        "原地调整批量和间隔并递增配置版本"
+      ],
+      "success": "原地调整批量和间隔并递增配置版本",
+      "failure": "旧配置请求覆盖新值",
+      "verification": "docker compose -p checkspan102 run --rm -T --no-deps load python -m drill.probe reload"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "state_machine",
+      "concurrency",
+      "versioning_audit",
+      "error_propagation",
+      "recovery_rollback",
+      "原子写入",
+      "idempotency",
+      "snapshot_consistency",
+      "镜写节奏控制",
+      "time_semantics",
+      "capacity",
+      "policy_rules",
+      "lineage"
+    ]
+  }
+}
